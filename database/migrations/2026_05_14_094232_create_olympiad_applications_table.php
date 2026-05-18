@@ -26,8 +26,6 @@ return new class extends Migration {
             $table->foreignId('olympiad_id')->constrained()->cascadeOnDelete();
             $table->foreignId('education_manager_id')->nullable()->constrained()->nullOnDelete();
 
-            $table->unique(['participant_id', 'olympiad_id']);
-
             $table->index('status');
             $table->index('contest_status');
             $table->index(['education_manager_id', 'status']);

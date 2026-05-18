@@ -64,7 +64,7 @@ class OlympiadApplicationController extends Controller
                 ->where('olympiad_id', $current_olympiad->id)
                 ->first();
 
-            if ($existingApplication) {
+            if ($existingApplication && $existingApplication->status !== 'rejected') {
                 throw new Exception('Заявка на эту олимпиаду уже была подана ранее.');
             }
 
