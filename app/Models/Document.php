@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+
+#[Fillable(['user_id', 'path', 'status', 'name'])]
+class Document extends Model
+{
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function group()
+    {
+        return $this->hasOne(OlympiadGroup::class);
+    }
+
+    public function olympiadApplicationDocuments()
+    {
+        return $this->hasMany(OlympiadApplicationDocument::class);
+    }
+}

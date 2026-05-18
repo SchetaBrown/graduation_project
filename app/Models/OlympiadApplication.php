@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+
+#[Fillable([
+    'participant_id',
+    'olympiad_id',
+    'education_manager_id',
+    'qualification_score',
+    'status',
+    'education_manager_approved',
+    'education_manager_reject_reason',
+    'education_manager_reviewed_at',
+    'olympiad_manager_approved',
+    'olympiad_manager_reject_reason',
+    'olympiad_manager_reviewed_at',
+    'contest_status',
+])]
+class OlympiadApplication extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'education_manager_approved' => 'boolean',
+            'olympiad_manager_approved' => 'boolean',
+            'education_manager_reviewed_at' => 'datetime',
+            'olympiad_manager_reviewed_at' => 'datetime'
+        ];
+    }
+
+    public function participant()
+    {
+        return $this->belongsTo(Participant::class);
+    }
+
+    public function olympiad()
+    {
+        return $this->belongsTo(Olympiad::class);
+    }
+
+    public function educationManager()
+    {
+        return $this->belongsTo(EducationManager::class);
+    }
+
+    public function olympiadApplicationDocuments()
+    {
+        return $this->hasMany(OlympiadApplicationDocument::class);
+    }
+
+    // Скоупы
+    public function scopeDraft($q)
+    {
+        return $q->where('status', 'draft');
+    }
+    public function scopePendingManager($q)
+    {
+        return $q->where('status', 'pending_manager');
+    }
+    public function scopePendingOlympiad($q)
+    {
+        return $q->where('status', 'pending_olympiad');
+    }
+    public function scopeApproved($q)
+    {
+        return $q->where('status', 'approved');
+    }
+    public function scopeRejected($q)
+    {
+        return $q->whereIn('status', ['rejected', 'rejected_olympiad']);
+    }
+
+    public function scopeFilter($query, array $filters)
+    {
+        return $query
+            ->when(!empty($filters['email']), function (Builder $q) use ($filters) {
+                $q->whereHas('participant.user', function (Builder $q) use ($filters) {
+                    $q->where('email', 'like', "%{$filters['email']}%");
+                });
+            })
+            ->when(!empty($filters['status']), function (Builder $q) use ($filters) {
+                $q->where('status', $filters['status']);
+            })
+            ->when(!empty($filters['contest_status']), function (Builder $q) use ($filters) {
+                $q->where('contest_status', $filters['contest_status']);
+            });
+    }
+
+    // Другие методы
+    public function getStatuses()
+    {
+        return [
+            'pending_education_manager' => 'На рассмотрении у руководителя',
+            'pending_olympiad_manager' => 'На рассмотрении у ответственного',
+            'approved' => 'Принят',
+            'rejected' => 'Отклонен',
+            'in_contest' => 'В конкурсе',
+            'out_of_contest' => 'Вне конкурса',
+        ];
+    }
+}

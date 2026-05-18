@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+
+#[Fillable([
+    'education_manager_status',
+    'education_manager_reject_reason',
+    'education_manager_reviewed_at',
+    'olympiad_manager_status',
+    'olympiad_manager_reject_reason',
+    'olympiad_manager_reviewed_at',
+    'olympiad_application_id',
+    'document_id',
+])]
+class OlympiadApplicationDocument extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'education_manager_reviewed_at' => 'datetime',
+            'olympiad_manager_reviewed_at' => 'datetime',
+        ];
+    }
+
+    public function application()
+    {
+        return $this->belongsTo(OlympiadApplication::class);
+    }
+
+    public function document()
+    {
+        return $this->belongsTo(Document::class);
+    }
+}
