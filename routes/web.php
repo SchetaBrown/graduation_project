@@ -2,9 +2,12 @@
 
 use App\Http\Controllers\Web\Auth\LoginController;
 use App\Http\Controllers\Web\Olympiad\Management\EducationManagerController;
+use App\Http\Controllers\Web\Olympiad\Management\OlympiadApplicationDocumentController;
+use App\Http\Controllers\Web\Olympiad\Management\OlympiadGroupController;
 use App\Http\Controllers\Web\Olympiad\Management\OlympiadManagerController;
 use App\Http\Controllers\Web\Olympiad\OlympiadApplicationController;
 use App\Http\Controllers\Web\Olympiad\OlympiadController;
+use App\Http\Controllers\Web\Olympiad\OlympiadDocumentController;
 use App\Http\Controllers\Web\Olympiad\OlympiadNewController;
 use App\Http\Controllers\Web\Verify\EmailVerificationNotificationController;
 use App\Http\Controllers\Web\Verify\EmailVerificationPromptController;
@@ -50,7 +53,7 @@ Route::prefix('/email')->name('verification.')->middleware(['is_auth'])->group(f
 // Защищенные маршруты
 Route::middleware(['is_auth', 'verified'])->group(function () {
     // Заявки конкретного пользователя
-    Route::middleware(['is_participant'])->controller(OlympiadApplicationController::class)->prefix('/olympiad-applications')->name('participant.olympiad-applications.')->group(function () {
+    Route::middleware(['is_participant'])->controller(OlympiadDocumentController::class)->prefix('/olympiad-applications')->name('participant.olympiad-applications.')->group(function () {
         Route::get('/', 'show')->name('show'); // Просмотр всех заявок пользователя
         Route::post('/{application}/update', 'update')->name('update'); // Обновление документов для пользователей
         Route::delete('/{application}/{document_id}/destroy', 'destroy')->name('destroy'); // Удаление документа
@@ -63,11 +66,23 @@ Route::middleware(['is_auth', 'verified'])->group(function () {
             Route::get('/', 'show')->name('show'); // Просмотр всех заявок пользователей по конкретной олимпиале
             Route::put('/{application}/update', 'update')->name('update'); // Обновление данных конкретной заявки олимпиады
         });
+    });
+
+    // Маршруты для ответственного за олимпиаду
+    Route::middleware(['is_olympiad_manager'])->group(function () {
+        // Управление командами
+        Route::controller(OlympiadGroupController::class)->prefix('/groups')->name('olympiad-manager.groups.')->group(function () {
+            Route::patch('/{group}/update', 'update')->name('update'); // Обнолвение статуса группы
+        });
 
         // Управление заявками для ответсвенного за олимпиаду
-        Route::middleware(['is_olympiad_manager'])->controller(OlympiadManagerController::class)->prefix('/olympiad-manager/participant-applications')->name('olympiad-manager.')->group(function () {
+        Route::controller(OlympiadManagerController::class)->prefix('olympiads/{olympiad}/olympiad-manager/participant-applications')->name('olympiad.applications.olympiad-manager.')->group(function () {
             Route::get('/', 'show')->name('show'); // Просмотр всех заявок пользователей
-            Route::put('/{application}/update', 'update')->name('update'); // Обновление данных о конкретной заявке
+        });
+
+        // Управление документами
+        Route::controller(OlympiadApplicationDocumentController::class)->prefix('/olympiad-application-documents')->name('olympiad-manager.olympiad-application-documents.')->group(function () {
+            Route::patch('/{document}', 'update')->name('update'); // Обновление статуса для конкретной заявки
         });
     });
 

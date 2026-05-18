@@ -31,9 +31,4 @@ class OlympiadManagerController extends Controller
             'olympiad' => $current_olympiad,
         ]);
     }
-
-    public function update()
-    {
-
-    }
 }
