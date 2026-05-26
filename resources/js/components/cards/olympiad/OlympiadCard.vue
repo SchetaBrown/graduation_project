@@ -58,7 +58,9 @@ const getCardLink = () => {
         case 'Руководитель УЗ':
             return route('olympiad.applications.education-manager.show', { olympiad: props.olympiad.slug });
         case 'Ответственный за олимпиаду':
-            return route('olympiad.applications.olympiad-manager.show', { olympiad: props.olympiad.slug });
+            return route('olympiad.olympiad-manager.applications.show', { olympiad: props.olympiad.slug });
+        case 'Администратор':
+            return route('olympiad.olympiad-manager.applications.show', { olympiad: props.olympiad.slug });
         default:
             return '#';
     }

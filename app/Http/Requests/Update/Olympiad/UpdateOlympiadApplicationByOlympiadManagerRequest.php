@@ -9,9 +9,8 @@ class UpdateOlympiadApplicationByOlympiadManagerRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'group' => 'required|exists:olympiad_groups,id',
             'status' => 'required|in:approved,rejected',
-            'olympiad_manager_reject_reason' => 'required_if:olympiad_manager_approved,rejected|nullable|string|max:1000',
+            'olympiad_manager_reject_reason' => 'required_if:status,rejected|nullable|string|max:1000',
         ];
     }
 }

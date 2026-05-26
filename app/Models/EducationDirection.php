@@ -12,4 +12,9 @@ class EducationDirection extends Model
     {
         return $this->belongsToMany(EducationSchool::class, 'education_school_education_direction');
     }
+
+    public function olympiadApplications()
+    {
+        return $this->hasMany(OlympiadApplication::class);
+    }
 }

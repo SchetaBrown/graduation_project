@@ -8,6 +8,7 @@ import BulkActionsBar from '../../../../components/bulk-actions/BulkActionsBar.v
 import ApplicationCard from '../../../../components/cards/application/ApplicationParticipantCard.vue';
 import HotelModal from '../../../../components/modals/HotelModal.vue';
 import RejectModal from '../../../../components/modals/application/RejectModal.vue';
+import ConfirmModal from '../../../../components/modals/ConfirmModal.vue';
 import EmptyState from '../../../../components/empty-states/EmptyState.vue';
 import PrimaryButton from '../../../../components/buttons/PrimaryButton.vue';
 import DangerButton from '../../../../components/buttons/DangerButton.vue';
@@ -34,8 +35,15 @@ const props = defineProps({
 const selectedApplications = ref([]);
 const showHotelModal = ref(false);
 const showRejectModal = ref(false);
+const showConfirmModal = ref(false);
 const selectedApplication = ref(null);
 const rejectCallback = ref(null);
+const confirmCallback = ref(null);
+const confirmConfig = ref({
+    title: 'Подтверждение',
+    message: 'Вы уверены?',
+    type: 'warning'
+});
 
 const hotelForm = useForm({
     needs_hotel: false,
@@ -53,6 +61,18 @@ const selectAll = computed({
         }
     }
 });
+
+const openConfirmModal = (config, callback) => {
+    confirmConfig.value = { ...confirmConfig.value, ...config };
+    confirmCallback.value = callback;
+    showConfirmModal.value = true;
+};
+
+const handleConfirm = () => {
+    if (confirmCallback.value) {
+        confirmCallback.value();
+    }
+};
 
 const openHotelModal = (application) => {
     selectedApplication.value = application;
@@ -99,49 +119,38 @@ const bulkUpdateStatus = (status) => {
     }
 
     if (status === 'rejected') {
-        const reason = prompt('Укажите причину отклонения для выбранных заявок:');
-        if (!reason) {
-            alert('Необходимо указать причину отклонения');
-            return;
-        }
-        processBulkUpdate('rejected', reason);
+        openRejectModal(null, (data, reason) => {
+            processBulkUpdate('rejected', reason);
+        });
     } else {
-        processBulkUpdate('approved');
+        openConfirmModal({
+            title: 'Массовое принятие заявок',
+            message: `Вы уверены, что хотите принять ${selectedApplications.value.length} заявок?`,
+            type: 'success',
+            confirmText: 'Принять'
+        }, () => {
+            processBulkUpdate('pending_olympiad_manager');
+        });
     }
 };
 
 const processBulkUpdate = (status, rejectReasonText = null) => {
-    const action = status === 'approved' ? 'принять' : 'отклонить';
-    const confirmMessage = rejectReasonText
-        ? `Вы уверены, что хотите ${action} ${selectedApplications.value.length} заявок по причине: "${rejectReasonText}"?`
-        : `Вы уверены, что хотите ${action} ${selectedApplications.value.length} заявок?`;
+    const formData = {
+        application_ids: selectedApplications.value,
+        status: status
+    };
 
-    if (confirm(confirmMessage)) {
-        const applicationsData = selectedApplications.value.map(appId => {
-            const app = props.applications.data.find(a => a.id === appId);
-            return {
-                id: appId,
-                contest_status: app?.contest_status || 'in_contest'
-            };
-        });
-
-        const formData = {
-            applications: applicationsData,
-            education_manager_approved: status === 'approved'
-        };
-
-        if (status === 'rejected' && rejectReasonText) {
-            formData.education_manager_reject_reason = rejectReasonText;
-        }
-
-        const bulkForm = useForm(formData);
-        bulkForm.post(route('olympiad.applications.education-manager.bulk-update', { olympiad: props.olympiad.slug }), {
-            preserveScroll: true,
-            onSuccess: () => {
-                selectedApplications.value = [];
-            }
-        });
+    if (status === 'rejected' && rejectReasonText) {
+        formData.education_manager_reject_reason = rejectReasonText;
     }
+
+    const bulkForm = useForm(formData);
+    bulkForm.patch(route('olympiad.applications.education-manager.update-bulk', { olympiad: props.olympiad.slug }), {
+        preserveScroll: true,
+        onSuccess: () => {
+            selectedApplications.value = [];
+        }
+    });
 };
 
 const bulkUpdateContestType = (contestType) => {
@@ -151,35 +160,60 @@ const bulkUpdateContestType = (contestType) => {
     }
 
     const typeText = contestType === 'in_contest' ? 'в конкурсе' : 'вне конкурса';
-    if (confirm(`Вы уверены, что хотите перевести ${selectedApplications.value.length} заявок в статус "${typeText}"?`)) {
-        const applicationsData = selectedApplications.value.map(appId => {
-            const app = props.applications.data.find(a => a.id === appId);
-            return {
-                id: appId,
-                contest_status: contestType,
-                education_manager_approved: app?.status === 'approved'
-            };
-        });
+    openConfirmModal({
+        title: 'Изменение статуса участия',
+        message: `Вы уверены, что хотите перевести ${selectedApplications.value.length} заявок в статус "${typeText}"?`,
+        type: 'warning',
+        confirmText: 'Изменить'
+    }, () => {
 
-        const bulkForm = useForm({ applications: applicationsData });
-        bulkForm.post(route('olympiad.applications.education-manager.bulk-update', { olympiad: props.olympiad.slug }), {
+        const formData = {
+            application_ids: selectedApplications.value,
+            contest_status: contestType
+        };
+
+        const bulkForm = useForm(formData);
+        bulkForm.patch(route('olympiad.applications.education-manager.update-bulk', { olympiad: props.olympiad.slug }), {
             preserveScroll: true,
             onSuccess: () => {
                 selectedApplications.value = [];
             }
         });
-    }
+    });
 };
 
 const updateApplicationStatus = (application, status, rejectReason = null) => {
+
     if (application.contest_status === 'out_of_contest') {
         alert('Заявки вне конкурса не могут быть приняты или отклонены');
         return;
     }
 
+    if (status === 'pending_olympiad_manager') {
+        openConfirmModal({
+            title: 'Подтверждение принятия',
+            message: `Вы уверены, что хотите принять заявку "${application.participant?.user?.surname} ${application.participant?.user?.name}"?`,
+            type: 'success',
+            confirmText: 'Принять'
+        }, () => {
+            executeUpdateStatus(application, 'pending_olympiad_manager', null);
+        });
+    }
+    else if (status === 'rejected') {
+        if (rejectReason) {
+            executeUpdateStatus(application, 'rejected', rejectReason);
+        } else {
+            openRejectModal(application, (app, reason) => {
+                updateApplicationStatus(app, 'rejected', reason);
+            });
+        }
+    }
+};
+
+const executeUpdateStatus = (application, status, rejectReason = null) => {
     let formData = {
         contest_status: application.contest_status,
-        education_manager_approved: status === 'approved'
+        education_manager_approved: status === 'pending_olympiad_manager'
     };
 
     if (status === 'rejected' && rejectReason) {
@@ -187,6 +221,7 @@ const updateApplicationStatus = (application, status, rejectReason = null) => {
     }
 
     const form = useForm(formData);
+
     form.put(route('olympiad.applications.education-manager.update', {
         olympiad: props.olympiad.slug,
         application: application.id
@@ -196,16 +231,24 @@ const updateApplicationStatus = (application, status, rejectReason = null) => {
 };
 
 const updateContestType = (application, contestType) => {
-    const form = useForm({
-        contest_status: contestType,
-        education_manager_approved: contestType === 'in_contest'
-    });
+    const typeText = contestType === 'in_contest' ? 'в конкурсе' : 'вне конкурса';
+    openConfirmModal({
+        title: 'Изменение статуса участия',
+        message: `Вы уверены, что хотите перевести заявку "${application.participant?.user?.surname} ${application.participant?.user?.name}" в статус "${typeText}"?`,
+        type: 'warning',
+        confirmText: 'Изменить'
+    }, () => {
+        const form = useForm({
+            contest_status: contestType,
+            education_manager_approved: contestType === 'in_contest'
+        });
 
-    form.put(route('olympiad.applications.education-manager.update', {
-        olympiad: props.olympiad.slug,
-        application: application.id
-    }), {
-        preserveScroll: true
+        form.put(route('olympiad.applications.education-manager.update', {
+            olympiad: props.olympiad.slug,
+            application: application.id
+        }), {
+            preserveScroll: true
+        });
     });
 };
 
@@ -225,7 +268,7 @@ const canChangeStatus = (application) => {
             <ApplicationsFilter :olympiad-slug="olympiad.slug" :filters="filters" />
 
             <BulkActionsBar v-if="selectedApplications.length > 0" :count="selectedApplications.length"
-                @update-contest="bulkUpdateContestType" @bulk-approve="bulkUpdateStatus('approved')"
+                @update-contest="bulkUpdateContestType" @bulk-approve="bulkUpdateStatus('pending_olympiad_manager')"
                 @bulk-reject="bulkUpdateStatus('rejected')" />
 
             <div v-if="applications?.data?.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -257,9 +300,7 @@ const canChangeStatus = (application) => {
                             </div>
                         </div>
 
-                        {{ console.log(application.olympiad_application_documents) }}
-
-                        <div v-if="application.olympiad_application_documents.length > 0"
+                        <div v-if="application.olympiad_application_documents?.length > 0"
                             class="mt-4 pt-3 border-t border-gray-100">
                             <p class="text-xs font-medium text-gray-500 mb-2 flex items-center gap-1">
                                 <i class="fas fa-user"></i>
@@ -291,7 +332,7 @@ const canChangeStatus = (application) => {
                         </div>
                         <div v-if="canChangeStatus(application)" class="grid grid-cols-2 gap-2">
                             <PrimaryButton size="sm" class="bg-green-600 hover:bg-green-700 w-full justify-center"
-                                @click="updateApplicationStatus(application, 'approved')">
+                                @click="updateApplicationStatus(application, 'pending_olympiad_manager')">
                                 <i class="fas fa-check mr-1"></i>
                                 Принять
                             </PrimaryButton>
@@ -320,5 +361,9 @@ const canChangeStatus = (application) => {
             }" :processing="hotelForm.processing" @close="showHotelModal = false" @save="saveHotelInfo" />
 
         <RejectModal :show="showRejectModal" @close="showRejectModal = false" @confirm="handleReject" />
+
+        <ConfirmModal :show="showConfirmModal" :title="confirmConfig.title" :message="confirmConfig.message"
+            :type="confirmConfig.type" :confirm-text="confirmConfig.confirmText" @close="showConfirmModal = false"
+            @confirm="handleConfirm" />
     </AppLayout>
 </template>

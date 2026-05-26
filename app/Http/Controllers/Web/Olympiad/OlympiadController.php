@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web\Olympiad;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Olympiad\OlympiadApplicationResource;
 use App\Models\Olympiad;
 use App\Models\OlympiadApplication;
 use App\Models\OlympiadDirection;
@@ -24,7 +25,7 @@ class OlympiadController extends Controller
     public function show(string $olympiad)
     {
         $olympiad_data = Olympiad::with(['direction', 'news', 'participantTypes'])->where('slug', $olympiad)->first();
-
+        $applications = OlympiadApplicationResource::collection(OlympiadApplication::with(['educationManager', 'participantEducationSchool', 'participantEducationDirection'])->where('olympiad_id', $olympiad_data->id)->get());
         $application_status = null;
 
         $participant = auth()->user()->participant ?? null;
@@ -36,6 +37,7 @@ class OlympiadController extends Controller
         return Inertia::render('olympiad/ShowPage', [
             'olympiad' => $olympiad_data,
             'application_status' => $application_status,
+            'applications' => $applications
         ]);
     }
 }

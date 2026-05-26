@@ -7,8 +7,8 @@
                         <i class="fas fa-exclamation-triangle text-red-600"></i>
                     </div>
                     <div>
-                        <h3 class="text-lg font-semibold text-gray-800">Отклонение заявки</h3>
-                        <p class="text-sm text-gray-500">Укажите причину отклонения</p>
+                        <h3 class="text-lg font-semibold text-gray-800">{{ title }}</h3>
+                        <p class="text-sm text-gray-500">{{ subtitle }}</p>
                     </div>
                 </div>
 
@@ -41,7 +41,15 @@
 import { ref, watch } from 'vue';
 
 const props = defineProps({
-    show: Boolean
+    show: Boolean,
+    title: {
+        type: String,
+        default: 'Отклонение'
+    },
+    subtitle: {
+        type: String,
+        default: 'Укажите причину отклонения'
+    }
 });
 
 const emit = defineEmits(['close', 'confirm']);

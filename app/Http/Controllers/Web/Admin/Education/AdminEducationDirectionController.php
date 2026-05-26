@@ -7,5 +7,7 @@ use Illuminate\Http\Request;
 
 class AdminEducationDirectionController extends Controller
 {
-    //
+    public function index() {
+
+    }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web\Olympiad;
 
+use App\Enums\Status;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\Olympiad\StoreOlympiadApplicationRequest;
 use App\Models\EducationManager;
@@ -17,6 +18,13 @@ use Inertia\Inertia;
 
 class OlympiadApplicationController extends Controller
 {
+    public function show()
+    {
+        $applications = OlympiadApplication::with(['olympiad', 'olympiadApplicationDocuments', 'olympiadApplicationDocuments.document'])->where('participant_id', auth()->user()->participant->id ?? null)->paginate(20);
+        return Inertia::render('profile/OlympiadApplicationPage', [
+            'applications' => $applications
+        ]);
+    }
     public function create(string $olympiad)
     {
         $olympiad = Olympiad::with(['direction'])->whereSlug($olympiad)->first();
@@ -38,14 +46,6 @@ class OlympiadApplicationController extends Controller
             : collect();
 
         return Inertia::render('olympiad/register/CreatePage', compact(['education_managers', 'olympiad', 'participant']));
-    }
-
-    public function show()
-    {
-        $applications = OlympiadApplication::with(['olympiad', 'olympiadApplicationDocuments', 'olympiadApplicationDocuments.document'])->where('participant_id', auth()->user()->participant->id ?? null)->paginate(20);
-        return Inertia::render('profile/OlympiadApplicationPage', [
-            'applications' => $applications
-        ]);
     }
 
     public function store(StoreOlympiadApplicationRequest $request, string $olympiad)
@@ -70,21 +70,21 @@ class OlympiadApplicationController extends Controller
 
             DB::beginTransaction();
 
-
-
             $group = OlympiadGroup::where('olympiad_id', $current_olympiad->id)->where('education_manager_id', $request->education_manager_id)->first();
 
             $olympiad_application = OlympiadApplication::create([
-                'participant_id' => $request->participant_id,
                 'olympiad_group_id' => $group->id,
+                'participant_full_name' => $participant->user->getFullNameAttribute(),
+                'participant_course' => $participant->course,
+                'participant_education_school_id' => $participant->education_school_id,
+                'participant_education_direction_id' => $participant->education_direction_id,
+                'participant_id' => $participant->id,
                 'olympiad_id' => $current_olympiad->id,
                 'education_manager_id' => $request->education_manager_id,
                 'qualification_score' => $request->qualification_score ?? 0,
-                'contest_status' => $request->contest_status ?? 'in_contest',
+                'contest_status' => $request->contest_status ?? Status::IN_CONTEST,
                 'status' => 'pending_education_manager',
             ]);
-
-            $group->participants()->syncWithoutDetaching([(int) $request->participant_id]);
 
             $pdf_service->generateParticipantApplication($olympiad_application);
             $pdf_service->generateConsentParticipant($participant, $olympiad_application);
@@ -93,7 +93,6 @@ class OlympiadApplicationController extends Controller
 
             return redirect()->route('olympiads.show', ['olympiad' => $current_olympiad->slug])
                 ->with('success', 'Ваша заявка направлена на рассмотрение руководителю');
-
         } catch (Exception $e) {
             DB::rollBack();
 

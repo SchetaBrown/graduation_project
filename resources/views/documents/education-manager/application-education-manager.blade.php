@@ -47,15 +47,15 @@
     <table>
         <tr>
             <td>ФИО руководителя команды (полностью)</td>
-            <td>{{ $group->manager->user->fullName }}</td>
+            <td>{{ $group->educationManager->user->fullName }}</td>
         </tr>
         <tr>
             <td>Место работы (полное наименование ПОО)</td>
-            <td>{{ $group->manager->school->full_name ?? '' }}</td>
+            <td>{{ $group->educationManager->school->full_name ?? '' }}</td>
         </tr>
         <tr>
             <td>Должность</td>
-            <td>{{ $group->manager->position ?? 'Преподаватель / руководитель' }}</td>
+            <td>{{ $group->educationManager->position ?? 'Преподаватель / руководитель' }}</td>
         </tr>
     </table>
 

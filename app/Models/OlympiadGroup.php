@@ -36,7 +36,7 @@ class OlympiadGroup extends Model
         return $this->belongsTo(Olympiad::class);
     }
 
-    public function manager()
+    public function educationManager()
     {
         return $this->belongsTo(EducationManager::class, 'education_manager_id');
     }
@@ -49,10 +49,5 @@ class OlympiadGroup extends Model
     public function applicationDocument()
     {
         return $this->belongsTo(Document::class, 'application_document_id');
-    }
-
-    public function participants()
-    {
-        return $this->belongsToMany(Participant::class, 'group_participant', 'olympiad_group_id', 'participant_id');
     }
 }

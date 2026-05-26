@@ -5,12 +5,11 @@ namespace App\Models;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['surname', 'name', 'patronymic', 'login', 'email', 'phone', 'password', 'role_id',])]
+#[Fillable(['surname', 'name', 'patronymic', 'login', 'email', 'phone', 'password', 'role_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -74,10 +73,8 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->role->name === 'Ответственный за олимпиаду';
     }
 
-    protected function fullName(): Attribute
+    public function getFullNameAttribute()
     {
-        return Attribute::make(
-            get: fn() => trim("{$this->surname} {$this->name} {$this->patronymic}"),
-        );
+        return "{$this->surname} {$this->name} {$this->patronymic}";
     }
 }

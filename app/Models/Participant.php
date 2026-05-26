@@ -34,9 +34,4 @@ class Participant extends Model
     {
         return $this->hasMany(OlympiadApplication::class);
     }
-
-    public function groups()
-    {
-        return $this->belongsToMany(OlympiadGroup::class, 'group_participant', 'participant_id', 'olympiad_group_id', );
-    }
 }

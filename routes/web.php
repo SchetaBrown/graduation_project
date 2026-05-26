@@ -1,8 +1,13 @@
 <?php
 
+use App\Http\Controllers\Web\Admin\AdminDashboardController;
+use App\Http\Controllers\Web\Admin\Education\AdminEducationDirectionController;
+use App\Http\Controllers\Web\Admin\Education\AdminEducationSchoolController;
+use App\Http\Controllers\Web\Admin\Olympiad\AdminOlympiadController;
+use App\Http\Controllers\Web\Admin\Olympiad\AdminOlympiadDirectionController;
+use App\Http\Controllers\Web\Admin\User\AdminUserController;
 use App\Http\Controllers\Web\Auth\LoginController;
 use App\Http\Controllers\Web\Olympiad\Management\EducationManagerController;
-use App\Http\Controllers\Web\Olympiad\Management\OlympiadApplicationDocumentController;
 use App\Http\Controllers\Web\Olympiad\Management\OlympiadManagerController;
 use App\Http\Controllers\Web\Olympiad\OlympiadApplicationController;
 use App\Http\Controllers\Web\Olympiad\OlympiadController;
@@ -67,27 +72,85 @@ Route::middleware(['is_auth', 'verified'])->group(function () {
         Route::middleware(['is_education_manager'])->controller(EducationManagerController::class)->prefix('/education-manager/participant-applications')->name('education-manager.')->group(function () {
             Route::get('/', 'show')->name('show'); // Просмотр всех заявок пользователей по конкретной олимпиале
             Route::put('/{application}/update', 'update')->name('update'); // Обновление данных конкретной заявки олимпиады
+            Route::patch('/update-bulk', 'updateBulk')->name('update-bulk'); // Обновление выбранных заявок
         });
     });
 
-    // Маршруты для ответственного за олимпиаду
-    Route::middleware(['is_olympiad_manager'])->group(function () {
-
-        // Управление заявками для ответсвенного за олимпиаду
-        Route::controller(OlympiadManagerController::class)->prefix('olympiads/{olympiad}/olympiad-manager/participant-applications')->name('olympiad.applications.olympiad-manager.')->group(function () {
-            Route::get('/', 'show')->name('show'); // Просмотр всех заявок пользователей
-            Route::patch('/{application}/update', 'update')->name('update');
-            Route::patch('/{group}/update', 'updateBulk')->name('updateBulk'); // Принятие или отклонение для всех заявок каждой группы
+    // Управление олимпиадой ответсвенным, сопровождающим, контентмейкером и т.д.
+    Route::prefix('olympiads/{olympiad}/management')->name('olympiad.')->group(function () {
+        // Управление новостями
+        Route::controller(OlympiadNewController::class)->prefix('/news')->name('new-management.')->group(function () {
+            Route::get('/', 'index')->name('index'); // Просмотр всех олимпиад
+            Route::post('/store', 'store')->name('store'); // Сохранение новости
+            Route::patch('/{new}/update', 'update')->name('update'); // Обнолвение новости
+            Route::delete('/{new}/destroy', 'destroy')->name('destroy'); // Удаление новости
         });
 
-        // Управление документами
-        Route::controller(OlympiadApplicationDocumentController::class)->prefix('/olympiad-application-documents')->name('olympiad-manager.olympiad-application-documents.')->group(function () {
-            Route::patch('/{document}', 'update')->name('update'); // Обновление статуса для конкретной заявки
+        // Маршруты для ответственного за олимпиаду
+        Route::middleware(['is_olympiad_manager'])->group(function () {
+            // Управление заявками для ответсвенного за олимпиаду
+            Route::controller(OlympiadManagerController::class)->prefix('/olympiad-manager/participant-applications')->name('olympiad-manager.applications.')->group(function () {
+                Route::get('/', 'show')->name('show'); // Просмотр всех заявок пользователей
+                Route::patch('/{application}/update', 'update')->name('update'); // Принятие или отклонеие конккретной заявки
+                Route::patch('/{documentId}/update-document', 'updateDocument')->name('update-document');
+                Route::patch('/{group}/update-applications', 'updateBulk')->name('update-bulk'); // Принятие или отклонение для всех заявок каждой группы
+            });
         });
     });
 
     // Административная панель
     Route::middleware(['is_admin'])->prefix('/admin')->name('admin.')->group(function () {
+        // Главная
+        Route::get('/', AdminDashboardController::class)->name('index');
 
+        // Управление пользователями
+        Route::controller(AdminUserController::class)->prefix('/users')->name('users.')->group(function () {
+            Route::get('/', 'index')->name('index'); // Просмотр всех пользователей
+            Route::get('/create', 'create')->name('create'); // Создание нового пользователя
+            Route::post('/store', 'store')->name('store'); // Маршрут для создания нового пользователя
+            Route::get('/{user}/edit', 'edit')->name('edit'); // Страница для редактирования данных пользователя
+            Route::patch('/{user}/update', 'update')->name('update'); // Обновление данных пользователя
+            Route::delete('/{user}/destroy', 'destroy')->name('destroy'); // Удаление нового пользователя
+        });
+
+        // Управление олимпиадами
+        Route::controller(AdminOlympiadController::class)->prefix('/olympiads')->name('olympiads.')->group(function () {
+            Route::get('/', 'index')->name('index'); // Просмотр всех пользователей
+            Route::get('/create', 'create')->name('create'); // Создание нового пользователя
+            Route::post('/store', 'store')->name('store'); // Маршрут для создания нового пользователя
+            Route::get('/{olympiad}/edit', 'edit')->name('edit'); // Страница для редактирования данных пользователя
+            Route::patch('/{olympiad}/update', 'update')->name('update'); // Обновление данных пользователя
+            Route::delete('/{olympiad}/destroy', 'destroy')->name('destroy'); // Удаление нового пользователя
+        });
+
+        // Управление направлениями олимпиад
+        Route::controller(AdminOlympiadDirectionController::class)->prefix('/olympiad-directions')->name('olympiad-directions.')->group(function () {
+            Route::get('/', 'index')->name('index'); // Просмотр всех пользователей
+            Route::get('/create', 'create')->name('create'); // Создание нового пользователя
+            Route::post('/store', 'store')->name('store'); // Маршрут для создания нового пользователя
+            Route::get('/{direction}/edit', 'edit')->name('edit'); // Страница для редактирования данных пользователя
+            Route::patch('/{direction}/update', 'update')->name('update'); // Обновление данных пользователя
+            Route::delete('/{direction}/destroy', 'destroy')->name('destroy'); // Удаление нового пользователя
+        });
+
+        // Управление учебными заведениями
+        Route::controller(AdminEducationSchoolController::class)->prefix('/education-schools')->name('education-schools.')->group(function () {
+            Route::get('/', 'index')->name('index'); // Просмотр всех пользователей
+            Route::get('/create', 'create')->name('create'); // Создание нового пользователя
+            Route::post('/store', 'store')->name('store'); // Маршрут для создания нового пользователя
+            Route::get('/{school}/edit', 'edit')->name('edit'); // Страница для редактирования данных пользователя
+            Route::patch('/{school}/update', 'update')->name('update'); // Обновление данных пользователя
+            Route::delete('/{school}/destroy', 'destroy')->name('destroy'); // Удаление нового пользователя
+        });
+
+        // Управление учебными направлениями
+        Route::controller(AdminEducationDirectionController::class)->prefix('/education-directions')->name('education-directions.')->group(function () {
+            Route::get('/', 'index')->name('index'); // Просмотр всех пользователей
+            Route::get('/create', 'create')->name('create'); // Создание нового пользователя
+            Route::post('/store', 'store')->name('store'); // Маршрут для создания нового пользователя
+            Route::get('/{direction}/edit', 'edit')->name('edit'); // Страница для редактирования данных пользователя
+            Route::patch('/{direction}/update', 'update')->name('update'); // Обновление данных пользователя
+            Route::delete('/{direction}/destroy', 'destroy')->name('destroy'); // Удаление нового пользователя
+        });
     });
 });

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web\Olympiad;
 
+use App\Enums\Status;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Update\Olympiad\UpdateOlympiadDocumentByParticipantRequest;
 use App\Models\Document;
@@ -50,7 +51,7 @@ class OlympiadDocumentController extends Controller
                     'path' => '',
                     'name' => $file->getClientOriginalName(),
                     'type' => $type,
-                    'status' => 'uploaded',
+                    'status' => Status::UPLOAD,
                 ]);
 
                 OlympiadApplicationDocument::create([

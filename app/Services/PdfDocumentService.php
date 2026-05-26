@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Type;
 use App\Models\Document;
 use App\Models\EducationManager;
 use App\Models\Olympiad;
@@ -70,7 +71,7 @@ class PdfDocumentService implements PdfDocumentServiceInterface
             ],
             $directory,
             $participant->user,
-            'participant_consent'
+            Type::PARTICIPANT_CONSENT
         );
     }
 
@@ -88,7 +89,7 @@ class PdfDocumentService implements PdfDocumentServiceInterface
             ],
             $directory,
             $manager->user,
-            'manager_consent'
+            Type::MANAGER_CONSENT
         );
     }
 
@@ -102,21 +103,21 @@ class PdfDocumentService implements PdfDocumentServiceInterface
             ['application' => $application],
             $directory,
             $application->participant->user,
-            'participant_application'
+            Type::PARTICIPANT_APPLICATION
         );
     }
 
     public function generateEducationManagerApplication(OlympiadGroup $group)
     {
-        $group->load(['olympiad', 'manager.user', 'manager.educationSchool']);
-        $directory = "documents/managers/olympiads/{$group->olympiad->slug}/{$group->manager->user->login}";
+        $group->load(['olympiad', 'educationManager.user', 'educationManager.educationSchool']);
+        $directory = "documents/managers/olympiads/{$group->olympiad->slug}/{$group->educationManager->user->login}";
 
         return $this->savePdf(
             'documents.education-manager.application-education-manager',
             ['group' => $group],
             $directory,
-            $group->manager->user,
-            'manager_application'
+            $group->educationManager->user,
+            Type::MANAGER_APPLICATION
         );
     }
 

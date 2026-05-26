@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers\Web\Olympiad\Management;
 
+use App\Enums\Status;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Update\Olympiad\UpdateOlympiadApplicationByOlympiadManagerRequest;
+use App\Http\Requests\Update\Olympiad\UpdateOlympiadApplicationDocumentStatusRequest;
 use App\Http\Requests\Update\Olympiad\UpdateOlympiadApplicationStatusRequest;
+use App\Http\Resources\Group\OlympiadGroupResource;
 use App\Models\Olympiad;
 use App\Models\OlympiadApplication;
+use App\Models\OlympiadApplicationDocument;
 use App\Models\OlympiadGroup;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -17,42 +21,9 @@ class OlympiadManagerController extends Controller
     public function show(string $olympiad)
     {
         $current_olympiad = Olympiad::whereSlug($olympiad)->first();
-        $groups = OlympiadGroup::with([
-            'manager',
-            'manager.educationSchool',
-            'manager.user',
-            'consentDocument',
-            'applicationDocument',
-            'participants.user',
-            'participants.educationSchool',
-            'participants.educationDirection',
-            'participants.applications' => function ($query) use ($current_olympiad) {
-                $query->where('olympiad_id', $current_olympiad->id);
-            },
-            'participants.applications.olympiadApplicationDocuments.document',
-        ])
-            ->where('olympiad_id', $current_olympiad->id)
-            ->whereHas('participants.applications', function ($q) use ($current_olympiad) {
-                $q->where('olympiad_id', $current_olympiad->id);
-            })
-            ->get();
-
-        foreach ($groups as $group) {
-            foreach ($group->participants as $participant) {
-                $participant->applications = $participant->applications
-                    ->unique('id')
-                    ->values();
-
-            }
-
-            $group->participants = $group->participants->filter(function ($participant) {
-                return $participant->applications->isNotEmpty();
-            })->values();
-        }
-
-        $groups = $groups->filter(function ($group) {
-            return $group->participants->isNotEmpty();
-        })->values();
+        $groups = OlympiadGroupResource::collection(OlympiadGroup::with(['olympiadApplications', 'olympiadApplications.participantEducationSchool', 'olympiadApplications.participantEducationDirection', 'olympiadApplications.olympiadApplicationDocuments', 'olympiadApplications.olympiadApplicationDocuments.document', 'educationManager', 'educationManager.user', 'consentDocument', 'applicationDocument'])->where('olympiad_id', $current_olympiad->id)->whereHas('olympiadApplications', function ($q) {
+            $q->where('education_manager_approved', true);
+        })->get());
 
         return Inertia::render('olympiad/management/olympiad-manager/ShowPage', [
             'groups' => $groups,
@@ -60,42 +31,115 @@ class OlympiadManagerController extends Controller
         ]);
     }
 
-    public function update(UpdateOlympiadApplicationStatusRequest $request, $application)
+    public function update(UpdateOlympiadApplicationStatusRequest $request, string $olympiad, OlympiadApplication $application)
     {
-        dd($application);
+        $isApproved = $request->status === Status::APPROVED;
+        $olympiadId = $application->olympiad_id;
+        $participantId = $application->participant_id;
+        $currentGroupId = $application->olympiad_group_id;
+
         DB::beginTransaction();
         try {
-            $updatePayload = [
+            if ($isApproved) {
+                $docStatuses = $application->olympiadApplicationDocuments()
+                    ->pluck('status')
+                    ->unique()
+                    ->values();
+
+                if ($docStatuses->count() !== 1 || $docStatuses->first() !== Status::APPROVED) {
+                    throw new Exception('Невозможно принять заявку: все документы должны быть предварительно одобрены.');
+                }
+
+                $hasConflict = DB::table('olympiad_applications')
+                    ->where('participant_id', $participantId)
+                    ->where('olympiad_id', $olympiadId)
+                    ->where('olympiad_group_id', '!=', $currentGroupId)
+                    ->where('status', 'approved')
+                    ->exists();
+
+                if ($hasConflict) {
+                    throw new Exception('Невозможно принять заявку: участник уже утверждён в другой группе.');
+                }
+            }
+
+            $applicationPayload = [
                 'status' => $request->status,
-                'olympiad_manager_approved' => $request->status === 'approved',
-                'olympiad_manager_reject_reason' => $request->olympiad_manager_reject_reason,
+                'contest_status' => $request->status === Status::APPROVED ? 'in_contest' : 'out_of_contest',
+                'olympiad_manager_approved' => $isApproved,
+                'olympiad_manager_reject_reason' => $isApproved ? null : ($request->olympiad_manager_reject_reason ?? null),
                 'olympiad_manager_reviewed_at' => now(),
             ];
 
-            // $application->update($updatePayload);
+            $application->update($applicationPayload);
 
-            $application->olympiadApplicationDocuments()->update([
-                'olympiad_manager_status' => $request->status,
+            $documentPayload = [
+                'status' => $request->status,
+                'olympiad_manager_approved' => $isApproved,
+                'olympiad_manager_reject_reason' => $isApproved ? null : ($request->olympiad_manager_reject_reason ?? null),
                 'olympiad_manager_reviewed_at' => now(),
-            ]);
+                'updated_at' => now(),
+            ];
+
+            $application->olympiadApplicationDocuments()->update($documentPayload);
 
             DB::commit();
-            return back()->with('success', 'Статус заявки успешно обновлён.');
+            return back()->with('success', 'Статус заявки и документов успешно обновлён.');
 
         } catch (Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Ошибка при обновлении статуса заявки.');
+            return back()->with('error', "Ошибка при обновлении статуса заявки: {$e->getMessage()}");
+        }
+    }
+
+    public function updateDocument(UpdateOlympiadApplicationDocumentStatusRequest $request, string $olympiad, string $documentId)
+    {
+        $document = OlympiadApplicationDocument::findOrFail($documentId);
+        DB::beginTransaction();
+        try {
+            $document->update([
+                'olympiad_manager_approved' => $request->status === Status::APPROVED,
+                'olympiad_manager_reject_reason' => $request->olympiad_manager_reject_reason ?? null,
+                'olympiad_manager_reviewed_at' => now(),
+            ]);
+
+            $request->status === Status::APPROVED ? $document->update([
+                'status' => Status::APPROVED,
+            ]) : $document->update([
+                            'status' => Status::REJECTED
+                        ]);
+
+            DB::commit();
+            return back()->with('success', 'Статус документа успешно обновлён.');
+        } catch (Exception $e) {
+            DB::rollBack();
+
+            return back()->with('error', 'Ошибка при обновлении статуса документа.');
         }
     }
 
     public function updateBulk(UpdateOlympiadApplicationByOlympiadManagerRequest $request, string $olympiad, OlympiadGroup $group)
     {
-        $isApproved = $request->status === 'approved';
+        $isApproved = $request->status === Status::APPROVED;
 
-        \Log::info('=== UPDATE BULK START ===', [
-            'group_id' => $group->id,
-            'olympiad_id' => $group->olympiad_id,
-        ]);
+        if ($isApproved) {
+            $participantIds = DB::table('olympiad_applications')
+                ->where('olympiad_group_id', $group->id)
+                ->where('olympiad_id', $group->olympiad_id)
+                ->pluck('participant_id');
+
+            if ($participantIds->isNotEmpty()) {
+                $hasConflict = DB::table('olympiad_applications')
+                    ->whereIn('participant_id', $participantIds)
+                    ->where('olympiad_id', $group->olympiad_id)
+                    ->where('olympiad_group_id', '!=', $group->id)
+                    ->where('status', 'approved')
+                    ->exists();
+
+                if ($hasConflict) {
+                    return back()->with('error', 'Массовое одобрение невозможно: участник уже утверждён в другой группе.');
+                }
+            }
+        }
 
         DB::beginTransaction();
         try {
@@ -105,27 +149,32 @@ class OlympiadManagerController extends Controller
                 ->pluck('id')
                 ->toArray();
 
-            \Log::info('Found application IDs', ['ids' => $applicationIds]);
-
             if (empty($applicationIds)) {
                 return back()->with('error', 'В группе нет заявок для обработки.');
             }
 
-            foreach ($applicationIds as $app_id) {
-                DB::table('olympiad_applications')
-                    ->where('id', $app_id)
-                    ->update([
-                        'status' => $request->status,
-                        'olympiad_manager_approved' => $isApproved,
-                        'olympiad_manager_reject_reason' => $isApproved ? null : ($request->olympiad_manager_reject_reason ?? null),
-                        'olympiad_manager_reviewed_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-            }
+            $updatePayload = [
+                'status' => $request->status,
+                'contest_status' => $request->status === Status::APPROVED ? 'in_contest' : 'out_of_contest',
+                'olympiad_manager_approved' => $isApproved,
+                'olympiad_manager_reject_reason' => $isApproved ? null : ($request->olympiad_manager_reject_reason ?? null),
+                'olympiad_manager_reviewed_at' => now(),
+                'updated_at' => now(),
+            ];
 
             DB::table('olympiad_applications')
                 ->whereIn('id', $applicationIds)
-                ->get(['id', 'participant_id', 'olympiad_group_id', 'status']);
+                ->update($updatePayload);
+
+            DB::table('olympiad_application_documents')
+                ->whereIn('olympiad_application_id', $applicationIds)
+                ->update([
+                    'status' => $isApproved ? Status::APPROVED : Status::REJECTED,
+                    'olympiad_manager_approved' => $isApproved,
+                    'olympiad_manager_reject_reason' => $updatePayload['olympiad_manager_reject_reason'],
+                    'olympiad_manager_reviewed_at' => now(),
+                    'updated_at' => now(),
+                ]);
 
             DB::commit();
             return back()->with('success', 'Статусы успешно обновлены.');

@@ -6,6 +6,7 @@ import OlympiadParticipantType from '../../components/cards/olympiad/partials/sh
 import OlympiadNew from '../../components/cards/olympiad/partials/show/OlympiadNew.vue';
 import OlympiadRegisterCard from '../../components/cards/olympiad/partials/show/OlympiadRegisterCard.vue';
 import OlympiadQuotas from '../../components/cards/olympiad/partials/show/OlympiadQuotas.vue';
+import OlympiadApplicationShowPageTable from '../../components/tables/OlympiadApplicationShowPageTable.vue'
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -16,11 +17,17 @@ const props = defineProps({
     application_status: {
         type: String,
         default: null
+    },
+    applications: {
+        type: Object,
+        default: []
     }
 });
 
 const news = computed(() => props.olympiad.news || []);
 const participantTypes = computed(() => props.olympiad.participant_types || []);
+
+console.log(props.applications)
 </script>
 
 <template>
@@ -46,6 +53,9 @@ const participantTypes = computed(() => props.olympiad.participant_types || []);
                     <OlympiadQuotas :in-contest-limit="olympiad.in_contest_limit"
                         :out-contest-limit="olympiad.out_contest_limit" />
                 </div>
+            </div>
+            <div class="mt-4 w-full">   
+                <OlympiadApplicationShowPageTable :applications="applications.data" />
             </div>
         </div>
     </AppLayout>

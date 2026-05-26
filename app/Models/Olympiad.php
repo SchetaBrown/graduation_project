@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Status;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -21,11 +22,6 @@ use Illuminate\Database\Eloquent\Model;
 ])]
 class Olympiad extends Model
 {
-    public const STATUS_REGISTER_OPEN = 'register_open';
-    public const STATUS_REGISTER_CLOSED = 'register_closed';
-    public const STATUS_COMPLETED = 'completed';
-    public const STATUS_WILL_BE_AVAILABLE = 'will_be_available';
-
     protected function casts(): array
     {
         return [
@@ -70,29 +66,14 @@ class Olympiad extends Model
     public static function getStatuses(): array
     {
         return [
-            self::STATUS_REGISTER_OPEN,
-            self::STATUS_REGISTER_CLOSED,
-            self::STATUS_COMPLETED,
-            self::STATUS_WILL_BE_AVAILABLE,
+            Status::REGISTER_OPEN => 'Регистрация открыта',
+            Status::REGISTER_CLOSED => 'Регистрация закрыта',
+            Status::COMPLETED => 'Завершена',
+            Status::WILL_BE_AVAILABLE => 'Скоро',
         ];
     }
 
     // Скоупы
-    public function scopeRegistrationOpen($q)
-    {
-        return $q->where('status', self::STATUS_REGISTER_OPEN);
-    }
-
-    public function scopeActive($q)
-    {
-        return $q->where('status', self::STATUS_REGISTER_CLOSED);
-    }
-
-    public function scopeCompleted($q)
-    {
-        return $q->where('status', self::STATUS_COMPLETED);
-    }
-
     public function scopeFilter(Builder $query, array $filters = []): Builder
     {
         return $query
@@ -107,7 +88,8 @@ class Olympiad extends Model
             });
     }
 
-    public function scopeWhereSlug($q, string $slug) {
+    public function scopeWhereSlug($q, string $slug)
+    {
         $q->where('slug', $slug);
     }
 }

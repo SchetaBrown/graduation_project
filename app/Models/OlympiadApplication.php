@@ -9,10 +9,6 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 #[Fillable([
-    'participant_id',
-    'olympiad_group_id',
-    'olympiad_id',
-    'education_manager_id',
     'qualification_score',
     'status',
     'education_manager_approved',
@@ -22,6 +18,14 @@ use Illuminate\Database\Eloquent\Model;
     'olympiad_manager_reject_reason',
     'olympiad_manager_reviewed_at',
     'contest_status',
+    'participant_full_name',
+    'participant_course',
+    'olympiad_group_id',
+    'olympiad_id',
+    'participant_education_school_id',
+    'participant_education_direction_id',
+    'participant_id',
+    'education_manager_id',
 ])]
 class OlympiadApplication extends Model
 {
@@ -58,6 +62,16 @@ class OlympiadApplication extends Model
     public function group()
     {
         return $this->belongsTo(OlympiadGroup::class, 'olympiad_group_id');
+    }
+
+    public function participantEducationSchool()
+    {
+        return $this->belongsTo(EducationSchool::class, 'participant_education_school_id');
+    }
+
+    public function participantEducationDirection()
+    {
+        return $this->belongsTo(EducationDirection::class, 'participant_education_direction_id');
     }
 
     // Мутаторы
