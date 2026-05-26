@@ -29,8 +29,8 @@ class OlympiadGroupSeeder extends Seeder
                 $pathAppMgr = $pdfService->generateEducationManagerApplication($group);
 
                 $group->update([
-                    'consent_document_id' => $pathConsentMgr['document']->id,
-                    'application_document_id' => $pathAppMgr['document']->id,
+                    'consent_document_id' => $pathConsentMgr->id,
+                    'application_document_id' => $pathAppMgr->id,
                 ]);
             }
         }

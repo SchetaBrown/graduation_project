@@ -9,11 +9,11 @@ class UpdateOlympiadApplicationByEducationManagerRequest extends FormRequest
 {
     public function rules(): array
     {
-        // dd($this);
         return [
             'education_manager_approved' => ['required', 'boolean'],
 
             'education_manager_reject_reason' => [
+                'nullable',
                 'string',
                 'max:500',
             ],

@@ -5,9 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
-    /**
-     * Run the migrations.
-     */
+
     public function up(): void
     {
         Schema::create('olympiad_groups', function (Blueprint $table) {
@@ -16,7 +14,7 @@ return new class extends Migration {
             $table->boolean('needs_hotel')->default(false);
             $table->date('check_in')->nullable();
             $table->date('check_out')->nullable();
-            $table->enum('status', ['draft', 'confirmed', 'arrived', 'departed', 'cancelled'])->default('confirmed');
+            $table->enum('status', ['draft', 'confirmed', 'arrived', 'departed', 'cancelled'])->default('draft');
 
             $table->foreignId('olympiad_id')->constrained()->cascadeOnDelete();
             $table->foreignId('education_manager_id')->constrained()->cascadeOnDelete();

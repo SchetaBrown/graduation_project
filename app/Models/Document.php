@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['user_id', 'path', 'status', 'name'])]
+#[Fillable(['user_id', 'path', 'status', 'type'])]
 class Document extends Model
 {
     public function user()

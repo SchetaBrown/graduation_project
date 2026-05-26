@@ -3,7 +3,7 @@ import AppLayout from '../../../layouts/AppLayout.vue';
 import { useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Button from '../../../components/buttons/BaseButton.vue';
-import Select from '../../../components/selects/BaseSelect.vue';
+import List from '../../../components/selects/BaseList.vue';
 
 const props = defineProps({
     olympiad: {
@@ -127,7 +127,7 @@ const user = computed(() => {
                             </div>
                             <h2 class="font-medium text-gray-800">Руководитель</h2>
                         </div>
-                        <Select v-model="form.education_manager_id" :options="education_managers"
+                        <List v-model="form.education_manager_id" :options="education_managers"
                             option-label="full_name" option-value="id" placeholder="Выберите руководителя"
                             :error="form.errors.education_manager_id" />
                         <p class="text-xs text-gray-400 mt-2">

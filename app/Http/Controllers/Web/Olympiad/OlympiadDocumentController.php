@@ -7,6 +7,7 @@ use App\Http\Requests\Update\Olympiad\UpdateOlympiadDocumentByParticipantRequest
 use App\Models\Document;
 use App\Models\OlympiadApplication;
 use App\Models\OlympiadApplicationDocument;
+use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -34,33 +35,67 @@ class OlympiadDocumentController extends Controller
 
         DB::beginTransaction();
         try {
-            foreach ($request->file('files') as $uploadedFile) {
-                $originalName = $uploadedFile->getClientOriginalName();
-                $safeName = time() . '_' . preg_replace('/[^a-zA-Z0-9_\-.]/u', '_', $originalName);
+            $type = $request->document_type;
+            $file = $request->file('file');
 
-                $path = $uploadedFile->storeAs($directory, $safeName, 'public');
+            $appDoc = OlympiadApplicationDocument::where('olympiad_application_id', $application->id)
+                ->whereHas('document', fn($q) => $q->where('type', $type))
+                ->first();
 
+            $document = $appDoc?->document;
+
+            if (!$document) {
                 $document = Document::create([
                     'user_id' => auth()->id(),
-                    'path' => $path,
-                    'name' => $originalName,
+                    'path' => '',
+                    'name' => $file->getClientOriginalName(),
+                    'type' => $type,
                     'status' => 'uploaded',
                 ]);
 
                 OlympiadApplicationDocument::create([
                     'olympiad_application_id' => $application->id,
                     'document_id' => $document->id,
-                    'manager_status' => 'pending',
-                    'olympiad_status' => 'pending',
+                ]);
+            } else {
+                if (!empty($document->path) && $storage->exists($document->path)) {
+                    $storage->delete($document->path);
+                }
+            }
+
+            $originalName = $file->getClientOriginalName();
+            $safeName = time() . '_' . preg_replace('/[^a-zA-Z0-9_\-.]/u', '_', $originalName);
+            $path = $file->storeAs($directory, $safeName, 'public');
+
+            $document->update([
+                'path' => $path,
+                'name' => $originalName,
+                'status' => 'uploaded',
+            ]);
+
+            $application->update([
+                'status' => 'pending_education_manager',
+                'education_manager_approved' => null,
+                'education_manager_reject_reason' => null,
+                'olympiad_manager_reject_reason' => null,
+            ]);
+
+            $application_documents = OlympiadApplicationDocument::where('olympiad_application_id', $application->id)->get();
+
+            foreach ($application_documents as $application_document) {
+                $application_document->update([
+                    'status' => 'pending_education_manager',
+                    'education_manager_reject_reason' => null,
+                    'olympiad_manager_reject_reason' => null,
+                    'olympiad_manager_approved' => false,
+                    'education_manager_approved' => false,
                 ]);
             }
 
-            $application->update(['status' => 'pending_education_manager']);
-
             DB::commit();
-            return back()->with('success', 'Документы успешно загружены.');
+            return back()->with('success', 'Документ успешно обновлён.');
 
-        } catch (Throwable $e) {
+        } catch (Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Ошибка загрузки: ' . $e->getMessage());
         }
@@ -75,6 +110,7 @@ class OlympiadDocumentController extends Controller
             $appDoc = $application->olympiadApplicationDocuments()
                 ->where('document_id', $document_id)
                 ->firstOrFail();
+
 
             $document = $appDoc->document;
 
@@ -91,9 +127,9 @@ class OlympiadDocumentController extends Controller
             ]);
 
             DB::commit();
-            return back()->with('success', 'Документ успешно удалён.');
+            return back()->with('success', 'Документ успешно удалён');
 
-        } catch (Throwable $e) {
+        } catch (Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Не удалось удалить документ: ' . $e->getMessage());
         }

@@ -11,9 +11,9 @@ return new class extends Migration {
         Schema::create('documents', function (Blueprint $table) {
             $table->id();
 
-            $table->string('name');
             $table->string('path');
             $table->enum('status', ['uploaded', 'verified', 'rejected'])->default('uploaded');
+            $table->enum('type', ['participant_application', 'participant_consent', 'manager_application', 'manager_consent', 'other']);
 
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
 

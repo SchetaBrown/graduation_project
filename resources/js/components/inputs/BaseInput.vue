@@ -44,7 +44,6 @@ const updateValue = (event) => {
     const newValue = event.target.value;
     emit('update:modelValue', newValue);
 
-    // Если есть ошибка - очищаем её при вводе
     if (localError.value) {
         localError.value = null;
     }
@@ -52,7 +51,7 @@ const updateValue = (event) => {
 </script>
 
 <template>
-    <div class="mb-4">
+    <div>
         <label v-if="label" class="block text-sm font-medium text-gray-700 mb-1.5">
             {{ label }}
             <span v-if="required" class="text-red-500 ml-0.5">*</span>

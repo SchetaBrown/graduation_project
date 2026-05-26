@@ -5,19 +5,19 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
-    /**
-     * Run the migrations.
-     */
+
     public function up(): void
     {
         Schema::create('olympiad_application_documents', function (Blueprint $table) {
             $table->id();
 
-            $table->enum('education_manager_status', ['pending', 'approved', 'rejected'])->default('pending');
+            $table->enum('status', ['pending_education_manager', 'pending_olympiad_manager', 'approved', 'rejected'])->default('pending_education_manager');
+
+            $table->boolean('education_manager_approved')->default(false);
             $table->text('education_manager_reject_reason')->nullable();
             $table->timestamp('education_manager_reviewed_at')->nullable();
 
-            $table->enum('olympiad_manager_status', ['pending', 'approved', 'rejected'])->default('pending');
+            $table->boolean('olympiad_manager_approved')->default(false);
             $table->text('olympiad_manager_reject_reason')->nullable();
             $table->timestamp('olympiad_manager_reviewed_at')->nullable();
 
@@ -30,9 +30,6 @@ return new class extends Migration {
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('olympiad_application_documents');

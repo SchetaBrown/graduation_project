@@ -26,6 +26,11 @@ class OlympiadGroup extends Model
         ];
     }
 
+    public function olympiadApplications()
+    {
+        return $this->hasMany(OlympiadApplication::class);
+    }
+
     public function olympiad()
     {
         return $this->belongsTo(Olympiad::class);

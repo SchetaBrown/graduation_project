@@ -21,32 +21,32 @@ const props = defineProps({
 
 const statusConfig = {
     // Зеленые
-    'register_open': { color: 'green', text: 'Регистрация открыта', icon: 'fas fa-door-open' },
-    'approved': { color: 'green', text: 'Одобрено', icon: 'fas fa-check-circle' },
-    'verified': { color: 'green', text: 'Подтверждено', icon: 'fas fa-check-circle' },
-    'confirmed': { color: 'green', text: 'Подтверждено', icon: 'fas fa-check-circle' },
-    'active': { color: 'green', text: 'Активно', icon: 'fas fa-check-circle' },
-    'in_contest': { color: 'green', text: 'В конкурсе', icon: 'fas fa-check-circle' },
+    'register_open': { color: 'green', text: 'Регистрация открыта', },
+    'approved': { color: 'green', text: 'Одобрено', },
+    'verified': { color: 'green', text: 'Подтверждено', },
+    'confirmed': { color: 'green', text: 'Подтверждено', },
+    'active': { color: 'green', text: 'Активно', },
+    'in_contest': { color: 'green', text: 'В конкурсе', },
 
     // Красные
-    'register_closed': { color: 'red', text: 'Регистрация закрыта', icon: 'fas fa-ban' },
-    'rejected': { color: 'red', text: 'Отклонено', icon: 'fas fa-times-circle' },
-    'cancelled': { color: 'red', text: 'Отменено', icon: 'fas fa-times-circle' },
+    'register_closed': { color: 'red', text: 'Регистрация закрыта', },
+    'rejected': { color: 'red', text: 'Отклонено', },
+    'cancelled': { color: 'red', text: 'Отменено', },
 
     // Синие
-    'pending_education_manager': { color: 'blue', text: 'На рассмотрении у руководителя', icon: 'fas fa-clock' },
-    'pending_olympiad_manager': { color: 'blue', text: 'На рассмотрении у ответственного', icon: 'fas fa-clock' },
-    'pending': { color: 'blue', text: 'На рассмотрении', icon: 'fas fa-clock' },
-    'uploaded': { color: 'blue', text: 'Загружено', icon: 'fas fa-upload' },
-    'arrived': { color: 'blue', text: 'Прибыл', icon: 'fas fa-location-dot' },
-    'departed': { color: 'blue', text: 'Отбыл', icon: 'fas fa-location-dot' },
-    'processing': { color: 'blue', text: 'В обработке', icon: 'fas fa-spinner' },
+    'pending_education_manager': { color: 'blue', text: 'На рассмотрении у руководителя', },
+    'pending_olympiad_manager': { color: 'blue', text: 'На рассмотрении у ответственного', },
+    'pending': { color: 'blue', text: 'На рассмотрении', },
+    'uploaded': { color: 'blue', text: 'Загружено', },
+    'arrived': { color: 'blue', text: 'Прибыл', },
+    'departed': { color: 'blue', text: 'Отбыл', },
+    'processing': { color: 'blue', text: 'В обработке' },
 
     // Желтые
-    'will_be_available': { color: 'yellow', text: 'Скоро будет доступно', icon: 'fas fa-hourglass-half' },
+    'will_be_available': { color: 'yellow', text: 'Скоро будет доступно' },
 
     // Серые
-    'completed': { color: 'gray', text: 'Завершено', icon: 'fas fa-check-double' },
+    'completed': { color: 'gray', text: 'Завершено' },
     'draft': { color: 'gray', text: 'Черновик', icon: 'fas fa-pen' },
     'out_of_contest': { color: 'gray', text: 'Вне конкурса' },
 };

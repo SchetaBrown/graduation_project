@@ -13,7 +13,7 @@ return new class extends Migration {
         Schema::create('participants', function (Blueprint $table) {
             $table->id();
 
-            $table->integer('course');
+            $table->unsignedTinyInteger('course');
             $table->date('birth_date');
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
             $table->foreignId('education_school_id')->constrained()->cascadeOnDelete();

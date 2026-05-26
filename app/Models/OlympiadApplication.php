@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 #[Fillable([
     'participant_id',
+    'olympiad_group_id',
     'olympiad_id',
     'education_manager_id',
     'qualification_score',
@@ -52,6 +55,22 @@ class OlympiadApplication extends Model
         return $this->hasMany(OlympiadApplicationDocument::class);
     }
 
+    public function group()
+    {
+        return $this->belongsTo(OlympiadGroup::class, 'olympiad_group_id');
+    }
+
+    // Мутаторы
+    protected function createdAt(): Attribute
+    {
+        return Attribute::make(
+            get: function ($value) {
+                $carbon = new Carbon($value);
+                return $carbon->format('d.m.Y H:i');
+            }
+        );
+    }
+
     // Скоупы
     public function scopeDraft($q)
     {
@@ -85,13 +104,13 @@ class OlympiadApplication extends Model
             ->when(!empty($filters['status']), function (Builder $q) use ($filters) {
                 $q->where('status', $filters['status']);
             })
-            ->when(!empty($filters['contest_status']), function (Builder $q) use ($filters) {
-                $q->where('contest_status', $filters['contest_status']);
+            ->when(!empty($filters['contest_type']), function (Builder $q) use ($filters) {
+                $q->where('contest_status', $filters['contest_type']);
             });
     }
 
     // Другие методы
-    public function getStatuses()
+    public static function getStatuses()
     {
         return [
             'pending_education_manager' => 'На рассмотрении у руководителя',

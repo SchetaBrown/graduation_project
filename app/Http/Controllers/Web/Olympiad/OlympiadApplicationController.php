@@ -70,8 +70,13 @@ class OlympiadApplicationController extends Controller
 
             DB::beginTransaction();
 
+
+
+            $group = OlympiadGroup::where('olympiad_id', $current_olympiad->id)->where('education_manager_id', $request->education_manager_id)->first();
+
             $olympiad_application = OlympiadApplication::create([
                 'participant_id' => $request->participant_id,
+                'olympiad_group_id' => $group->id,
                 'olympiad_id' => $current_olympiad->id,
                 'education_manager_id' => $request->education_manager_id,
                 'qualification_score' => $request->qualification_score ?? 0,
@@ -79,11 +84,10 @@ class OlympiadApplicationController extends Controller
                 'status' => 'pending_education_manager',
             ]);
 
-            $group = OlympiadGroup::where('olympiad_id', $current_olympiad->id)->where('education_manager_id', $request->education_manager_id)->first();
-            $group->participants()->attach($request->participant_id);
+            $group->participants()->syncWithoutDetaching([(int) $request->participant_id]);
 
             $pdf_service->generateParticipantApplication($olympiad_application);
-            $pdf_service->generateConsentParticipant($participant, $current_olympiad);
+            $pdf_service->generateConsentParticipant($participant, $olympiad_application);
 
             DB::commit();
 
@@ -95,10 +99,5 @@ class OlympiadApplicationController extends Controller
 
             return back()->with('error', $e->getMessage());
         }
-    }
-
-    public function update()
-    {
-
     }
 }

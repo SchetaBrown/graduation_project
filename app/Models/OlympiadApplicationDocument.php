@@ -6,10 +6,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 #[Fillable([
-    'education_manager_status',
+    'status',
+    'education_manager_approved',
     'education_manager_reject_reason',
     'education_manager_reviewed_at',
-    'olympiad_manager_status',
+    'olympiad_manager_approved',
     'olympiad_manager_reject_reason',
     'olympiad_manager_reviewed_at',
     'olympiad_application_id',

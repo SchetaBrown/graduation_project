@@ -20,4 +20,16 @@ class OlympiadNewController extends Controller
             'news' => $olympiad_news,
         ]);
     }
+
+    public function store() {
+
+    }
+
+    public function update() {
+
+    }
+
+    public function destroy() {
+        
+    }
 }

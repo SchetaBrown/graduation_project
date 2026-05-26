@@ -24,7 +24,7 @@ return new class extends Migration {
             $table->dateTime('end_date');
             $table->enum('status', ['register_open', 'register_closed', 'completed', 'will_be_available']);
 
-            $table->string('declined_name')->nullable();
+            $table->text('declined_name')->nullable();
 
             $table->foreignId('olympiad_direction_id')->nullable()->constrained()->nullOnDelete();
 

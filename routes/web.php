@@ -3,7 +3,6 @@
 use App\Http\Controllers\Web\Auth\LoginController;
 use App\Http\Controllers\Web\Olympiad\Management\EducationManagerController;
 use App\Http\Controllers\Web\Olympiad\Management\OlympiadApplicationDocumentController;
-use App\Http\Controllers\Web\Olympiad\Management\OlympiadGroupController;
 use App\Http\Controllers\Web\Olympiad\Management\OlympiadManagerController;
 use App\Http\Controllers\Web\Olympiad\OlympiadApplicationController;
 use App\Http\Controllers\Web\Olympiad\OlympiadController;
@@ -40,6 +39,9 @@ Route::controller(OlympiadController::class)->prefix('/olympiads')->name('olympi
     // Новости олимпиады
     Route::controller(OlympiadNewController::class)->prefix('/{olympiad}/news/{new}')->name('news.')->group(function () {
         Route::get('/show', 'show')->name('show'); // Просмотр конкретной олимпиады
+        Route::post('/store', 'store')->name('store')->middleware(['is_olympiad_manager']);
+        Route::patch('/update', 'update')->name('update')->middleware(['is_olympiad_manager']);
+        Route::delete('/destroy', 'destroy')->name('destroy')->middleware(['is_olympiad_manager']);
     });
 });
 
@@ -70,14 +72,12 @@ Route::middleware(['is_auth', 'verified'])->group(function () {
 
     // Маршруты для ответственного за олимпиаду
     Route::middleware(['is_olympiad_manager'])->group(function () {
-        // Управление командами
-        Route::controller(OlympiadGroupController::class)->prefix('/groups')->name('olympiad-manager.groups.')->group(function () {
-            Route::patch('/{group}/update', 'update')->name('update'); // Обнолвение статуса группы
-        });
 
         // Управление заявками для ответсвенного за олимпиаду
         Route::controller(OlympiadManagerController::class)->prefix('olympiads/{olympiad}/olympiad-manager/participant-applications')->name('olympiad.applications.olympiad-manager.')->group(function () {
             Route::get('/', 'show')->name('show'); // Просмотр всех заявок пользователей
+            Route::patch('/{application}/update', 'update')->name('update');
+            Route::patch('/{group}/update', 'updateBulk')->name('updateBulk'); // Принятие или отклонение для всех заявок каждой группы
         });
 
         // Управление документами

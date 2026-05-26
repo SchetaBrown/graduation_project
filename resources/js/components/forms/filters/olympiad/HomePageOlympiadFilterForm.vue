@@ -3,6 +3,8 @@ import { ref, watch } from 'vue';
 
 const emit = defineEmits(['update:filters']);
 
+import Input from '../../../inputs/BaseInput.vue'
+
 const props = defineProps({
     filters: {
         type: Object,
@@ -47,11 +49,8 @@ const getStatusLabel = (status) => {
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
         <div class="flex flex-col md:flex-row gap-3">
             <div class="flex-1">
-                <div class="relative">
-                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-                    <input v-model="localFilters.search" type="text" placeholder="Поиск олимпиады..."
-                        class="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white outline-none transition">
-                </div>
+                <Input v-model="localFilters.search" type="text" placeholder="Введите название..." icon="fas fa-search"
+                    required />
             </div>
 
             <div class="flex-1">
