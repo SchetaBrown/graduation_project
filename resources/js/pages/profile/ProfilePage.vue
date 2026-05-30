@@ -105,7 +105,7 @@ const updatePassword = () => {
                         <h2 class="text-xl font-bold text-gray-900">
                             {{ userData.surname }} {{ userData.name }} {{ userData.patronymic }}
                         </h2>
-                        <p class="text-sm text-gray-500 mt-1">{{ user.role?.name || 'Пользователь' }}</p>
+                        <p class="text-sm text-gray-500 mt-1">{{ userData.role || 'Пользователь' }}</p>
                         <div class="mt-3 flex flex-wrap justify-center gap-2">
                             <span class="px-2 py-1 bg-indigo-50 text-indigo-600 text-xs rounded-full">
                                 <i class="fas fa-envelope mr-1"></i> {{ userData.email }}
