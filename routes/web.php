@@ -64,7 +64,7 @@ Route::middleware(['is_auth', 'verified'])->group(function () {
     // Профиль пользователя
     Route::controller(ProfileController::class)->prefix('/profile')->name('profile.')->group(function () {
         Route::get('/', 'index')->name('index'); // Страница для просмотра информации о пользователе
-        Route::patch('/update', 'update')->name('update'); // Маршрут для редаткирования данных об аккаунте
+        Route::patch('/update-password', 'updatePassword')->name('update-password'); // Маршрут для обновления пароля
     });
 
     // Заявки конкретного пользователя
