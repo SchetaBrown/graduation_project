@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import AppLayout from '../layouts/AppLayout.vue';
 
@@ -10,17 +10,43 @@ const props = defineProps({
     }
 });
 
-// Определяем активную вкладку по текущему URL
 const currentUrl = usePage().url;
-const activeTab = ref(
-    currentUrl.includes('/news') ? 'news' :
-        currentUrl.includes('/results') ? 'results' : 'groups'
-);
+const activeTab = computed(() => {
+    if (currentUrl.includes('/news')) return 'news';
+    if (currentUrl.includes('/results')) return 'results';
+    if (currentUrl.includes('/participant-applications')) return 'groups';
+    return 'index';
+});
+
+const getBreadcrumbTitle = computed(() => {
+    const titles = {
+        index: 'Общая информация',
+        groups: 'Группы и заявки',
+        news: 'Новости',
+        results: 'Редактирование результатов'
+    };
+    return titles[activeTab.value] || 'Управление';
+});
 </script>
 
 <template>
     <AppLayout>
         <div class="container mx-auto px-4 py-8 max-w-7xl">
+            <!-- Хлебные крошки -->
+            <div class="flex items-center gap-2 text-sm text-gray-500 mb-4">
+                <Link :href="route('olympiads.index')" class="hover:text-indigo-600 transition">
+                    <i class="fas fa-trophy mr-1"></i>
+                    Олимпиады
+                </Link>
+                <i class="fas fa-chevron-right text-xs"></i>
+                <Link :href="route('olympiads.show', { olympiad: olympiad.slug })"
+                    class="hover:text-indigo-600 transition">
+                    {{ olympiad.name }}
+                </Link>
+                <i class="fas fa-chevron-right text-xs"></i>
+                <span class="text-gray-800 font-medium">{{ getBreadcrumbTitle }}</span>
+            </div>
+
             <div class="mb-8">
                 <h1 class="text-2xl font-bold text-gray-900 mb-2">{{ olympiad.name }}</h1>
                 <p class="text-gray-500">Управление олимпиадой</p>
@@ -45,7 +71,7 @@ const activeTab = ref(
                     <i class="fas fa-newspaper mr-2"></i>
                     Новости
                 </Link>
-                <Link :class="[
+                <Link :href="route('olympiad.results.edit', { olympiad: olympiad.slug })" :class="[
                     'px-6 py-2.5 rounded-lg text-sm font-medium transition-all duration-200',
                     activeTab === 'results'
                         ? 'bg-white text-indigo-600 shadow-sm'

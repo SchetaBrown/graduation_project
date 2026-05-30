@@ -13,13 +13,13 @@ class Document extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function group()
-    {
-        return $this->hasOne(OlympiadGroup::class);
-    }
-
     public function olympiadApplicationDocuments()
     {
         return $this->hasMany(OlympiadApplicationDocument::class);
+    }
+
+    public function olympiadGroupDocuments()
+    {
+        return $this->hasMany(OlympiadGroupDocument::class);
     }
 }

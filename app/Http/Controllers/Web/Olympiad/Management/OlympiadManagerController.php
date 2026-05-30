@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web\Olympiad\Management;
 
 use App\Enums\Status;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Update\Document\Group\UpdateOlympiadGroupDocumentStatusByOlympiadManagerRequest;
 use App\Http\Requests\Update\Olympiad\UpdateOlympiadApplicationByOlympiadManagerRequest;
 use App\Http\Requests\Update\Olympiad\UpdateOlympiadApplicationDocumentStatusRequest;
 use App\Http\Requests\Update\Olympiad\UpdateOlympiadApplicationStatusRequest;
@@ -12,6 +13,7 @@ use App\Models\Olympiad;
 use App\Models\OlympiadApplication;
 use App\Models\OlympiadApplicationDocument;
 use App\Models\OlympiadGroup;
+use App\Models\OlympiadGroupDocument;
 use Exception;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -21,9 +23,25 @@ class OlympiadManagerController extends Controller
     public function show(string $olympiad)
     {
         $current_olympiad = Olympiad::whereSlug($olympiad)->first();
-        $groups = OlympiadGroupResource::collection(OlympiadGroup::with(['olympiadApplications', 'olympiadApplications.participantEducationSchool', 'olympiadApplications.participantEducationDirection', 'olympiadApplications.olympiadApplicationDocuments', 'olympiadApplications.olympiadApplicationDocuments.document', 'educationManager', 'educationManager.user', 'consentDocument', 'applicationDocument'])->where('olympiad_id', $current_olympiad->id)->whereHas('olympiadApplications', function ($q) {
-            $q->where('education_manager_approved', true);
-        })->get());
+        $groups = OlympiadGroupResource::collection(
+            OlympiadGroup::with([
+                'olympiadApplications' => function ($query) {
+                    $query->where('education_manager_approved', true)
+                        ->with([
+                            'participantEducationSchool',
+                            'participantEducationDirection',
+                            'olympiadApplicationDocuments.document'
+                        ]);
+                },
+
+                'educationManager.user',
+                'olympiadGroupDocuments.document',
+            ])
+                ->where('olympiad_id', $current_olympiad->id)
+                ->get()
+        );
+
+
 
         return Inertia::render('olympiad/management/olympiad-manager/ShowPage', [
             'groups' => $groups,
@@ -171,7 +189,6 @@ class OlympiadManagerController extends Controller
                 ->update([
                     'status' => $isApproved ? Status::APPROVED : Status::REJECTED,
                     'olympiad_manager_approved' => $isApproved,
-                    'olympiad_manager_reject_reason' => $updatePayload['olympiad_manager_reject_reason'],
                     'olympiad_manager_reviewed_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -182,6 +199,30 @@ class OlympiadManagerController extends Controller
         } catch (Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Ошибка: ' . $e->getMessage());
+        }
+    }
+
+    public function updateManagerDocument(UpdateOlympiadGroupDocumentStatusByOlympiadManagerRequest $request, string $olympiad, OlympiadGroupDocument $document)
+    {
+        $status = $request->status;
+        $isApproved = $status === Status::APPROVED;
+
+        DB::beginTransaction();
+        try {
+            $document->update([
+                'status' => $status,
+                'olympiad_manager_approved' => $isApproved,
+                'olympiad_manager_reject_reason' => $isApproved ? null : $request->olympiad_manager_reject_reason,
+                'olympiad_manager_reviewed_at' => now(),
+            ]);
+
+            DB::commit();
+            return back()->with('success', 'Статус документа успешно обновлён.');
+
+        } catch (Exception $e) {
+            DB::rollBack();
+
+            return back()->with('error', 'Ошибка при обновлении статуса.');
         }
     }
 }

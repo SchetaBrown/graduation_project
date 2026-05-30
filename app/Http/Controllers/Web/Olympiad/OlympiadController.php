@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web\Olympiad;
 
+use App\Enums\Status;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Olympiad\OlympiadApplicationResource;
 use App\Models\Olympiad;
@@ -24,20 +25,34 @@ class OlympiadController extends Controller
 
     public function show(string $olympiad)
     {
-        $olympiad_data = Olympiad::with(['direction', 'news', 'participantTypes'])->where('slug', $olympiad)->first();
-        $applications = OlympiadApplicationResource::collection(OlympiadApplication::with(['educationManager', 'participantEducationSchool', 'participantEducationDirection'])->where('olympiad_id', $olympiad_data->id)->get());
+        $olympiad_data = Olympiad::with(['direction', 'news', 'participantTypes'])
+            ->where('slug', $olympiad)
+            ->firstOrFail();
+
+        $applications = OlympiadApplicationResource::collection(
+            OlympiadApplication::with(['educationManager', 'participantEducationSchool', 'participantEducationDirection'])
+                ->where('olympiad_id', $olympiad_data->id)
+                ->where('status', Status::APPROVED)
+                ->get()
+        );
+
         $application_status = null;
 
-        $participant = auth()->user()->participant ?? null;
-        if (auth()->check() && $participant) {
-            $application_status = OlympiadApplication::where('participant_id', $participant->id)
-                ->where('olympiad_id', $olympiad_data->id)->first()->status ?? null;
+        if (auth()->check() && auth()->user()->participant) {
+            $participant = auth()->user()->participant;
+
+            $latestApplication = OlympiadApplication::where('participant_id', $participant->id)
+                ->where('olympiad_id', $olympiad_data->id)
+                ->latest('id')
+                ->first();
+
+            $application_status = $latestApplication?->status;
         }
 
         return Inertia::render('olympiad/ShowPage', [
             'olympiad' => $olympiad_data,
             'application_status' => $application_status,
-            'applications' => $applications
+            'applications' => $applications,
         ]);
     }
 }

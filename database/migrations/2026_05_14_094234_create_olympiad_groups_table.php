@@ -12,14 +12,14 @@ return new class extends Migration {
             $table->id();
 
             $table->boolean('needs_hotel')->default(false);
+            $table->tinyInteger('participant_count')->nullable();
             $table->date('check_in')->nullable();
             $table->date('check_out')->nullable();
             $table->enum('status', ['draft', 'confirmed', 'arrived', 'departed', 'cancelled'])->default('draft');
 
             $table->foreignId('olympiad_id')->constrained()->cascadeOnDelete();
             $table->foreignId('education_manager_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('consent_document_id')->nullable()->constrained('documents')->nullOnDelete();
-            $table->foreignId('application_document_id')->nullable()->constrained('documents')->nullOnDelete();
+            $table->foreignId('participant_order_document_id')->nullable()->constrained('documents')->nullOnDelete();
 
             $table->timestamps();
         });

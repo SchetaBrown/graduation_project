@@ -8,15 +8,14 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="text-sm">
                     <div class="font-medium text-gray-700 mb-2">Проверка руководителя</div>
-                    <div v-if="props.application.education_manager_reviewed_at" class="space-y-1">
+                    <div v-if="application.education_manager_reviewed_at" class="space-y-1">
                         <div class="flex items-center gap-2 text-xs">
                             <span class="text-gray-500">Рассмотрена:</span>
-                            <span class="text-gray-700">{{ props.application.education_manager_reviewed_at }}</span>
+                            <span class="text-gray-700">{{ application.education_manager_reviewed_at }}</span>
                         </div>
-                        <div v-if="props.application.education_manager_reject_reason"
-                            class="flex items-start gap-2 text-xs">
+                        <div v-if="application.education_manager_reject_reason" class="flex items-start gap-2 text-xs">
                             <span class="text-gray-500">Причина отклонения:</span>
-                            <span class="text-red-600">{{ props.application.education_manager_reject_reason }}</span>
+                            <span class="text-red-600">{{ application.education_manager_reject_reason }}</span>
                         </div>
                     </div>
                     <div v-else class="text-xs text-gray-400">
@@ -25,16 +24,15 @@
                 </div>
 
                 <div class="text-sm">
-                    <div class="font-medium text-gray-700 mb-2">Проверка организатора</div>
-                    <div v-if="props.application.olympiad_manager_reviewed_at" class="space-y-1">
+                    <div class="font-medium text-gray-700 mb-2">Проверка ответственного</div>
+                    <div v-if="application.olympiad_manager_reviewed_at" class="space-y-1">
                         <div class="flex items-center gap-2 text-xs">
                             <span class="text-gray-500">Рассмотрена:</span>
-                            <span class="text-gray-700">{{ props.application.olympiad_manager_reviewed_at }}</span>
+                            <span class="text-gray-700">{{ application.olympiad_manager_reviewed_at }}</span>
                         </div>
-                        <div v-if="props.application.olympiad_manager_reject_reason"
-                            class="flex items-start gap-2 text-xs">
+                        <div v-if="application.olympiad_manager_reject_reason" class="flex items-start gap-2 text-xs">
                             <span class="text-gray-500">Причина отклонения:</span>
-                            <span class="text-red-600">{{ props.application.olympiad_manager_reject_reason }}</span>
+                            <span class="text-red-600">{{ application.olympiad_manager_reject_reason }}</span>
                         </div>
                     </div>
                     <div v-else class="text-xs text-gray-400">
@@ -47,12 +45,12 @@
         <div class="flex flex-wrap gap-4">
             <DocumentBlock title="Заявление на участие" type="participant_application"
                 :document="getDocumentByType('participant_application')" :default-name="'Заявление_на_участие'"
-                @upload="() => openUploadModal('participant_application')"
+                :is-rejected="!isRejected" @upload="() => openUploadModal('participant_application')"
                 @delete="(docId) => deleteDocument(docId, 'participant_application')" />
 
             <DocumentBlock title="Согласие на обработку" type="participant_consent"
                 :document="getDocumentByType('participant_consent')" :default-name="'Согласие_на_обработку'"
-                @upload="() => openUploadModal('participant_consent')"
+                :is-rejected="!isRejected" @upload="() => openUploadModal('participant_consent')"
                 @delete="(docId) => deleteDocument(docId, 'participant_consent')" />
         </div>
     </div>
@@ -60,11 +58,16 @@
 
 <script setup>
 import DocumentBlock from './DocumentBlock.vue';
+import { computed } from 'vue';
 
 const props = defineProps({
     application: Object,
     getDocumentByType: Function,
     openUploadModal: Function,
     deleteDocument: Function
+});
+
+const isRejected = computed(() => {
+    return props.application?.status === 'rejected';
 });
 </script>

@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Group;
 
 use App\Http\Resources\Document\DocumentResource;
+use App\Http\Resources\Document\OlympiadGroupDocumentResource;
 use App\Http\Resources\Education\EducationSchoolResource;
 use App\Http\Resources\Olympiad\OlympiadApplicationResource;
 use Illuminate\Http\Request;
@@ -27,10 +28,9 @@ class OlympiadGroupResource extends JsonResource
                 'school' => new EducationSchoolResource($this->whenLoaded('educationSchool')),
             ],
 
-            'education_manager_documents' => [
-                'consent' => new DocumentResource($this->consentDocument),
-                'application' => new DocumentResource($this->applicationDocument),
-            ],
+            'education_manager_documents' => $this->whenLoaded('olympiadGroupDocuments', function () {
+                return OlympiadGroupDocumentResource::collection($this->olympiadGroupDocuments);
+            }),
 
             'applications' => OlympiadApplicationResource::collection($this->whenLoaded('olympiadApplications')),
         ];

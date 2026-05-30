@@ -60,7 +60,6 @@ import AdminLayout from '../../layouts/AdminLayout.vue';
             </div>
         </div>
 
-        <!-- Таблица последних заявок -->
         <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
             <div class="px-5 py-4 border-b border-gray-100">
                 <h2 class="font-semibold text-gray-800">Последние заявки</h2>

@@ -3,25 +3,14 @@
 namespace App\Http\Requests\Update\Olympiad;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UpdateOlympiadApplicationByEducationManagerRequest extends FormRequest
 {
     public function rules(): array
     {
         return [
-            'education_manager_approved' => ['required', 'boolean'],
-
-            'education_manager_reject_reason' => [
-                'nullable',
-                'string',
-                'max:500',
-            ],
-
-            'contest_status' => [
-                'sometimes',
-                Rule::in(['in_contest', 'out_of_contest']),
-            ],
+            'status' => 'required|in:pending_olympiad_manager,rejected',
+            'education_manager_reject_reason' => 'required_if:status,rejected|nullable|string|max:1000',
         ];
     }
 }

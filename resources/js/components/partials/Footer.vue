@@ -4,6 +4,8 @@ import { computed } from 'vue';
 
 const page = usePage();
 const isAuthenticated = computed(() => page.props.is_auth);
+
+const user = computed(() => page.props.is_auth?.user_info.data);
 </script>
 
 <template>
@@ -20,12 +22,12 @@ const isAuthenticated = computed(() => page.props.is_auth);
             <span class="text-xs mt-1">Главная</span>
             </Link>
 
-            <Link href="#" class="flex flex-col items-center text-gray-600 hover:text-indigo-600 transition">
+            <Link v-if="user?.role?.slug === 'participant'"  href="#" class="flex flex-col items-center text-gray-600 hover:text-indigo-600 transition">
             <i class="fas fa-trophy text-xl"></i>
             <span class="text-xs mt-1">Мои заявки</span>
             </Link>
 
-            <Link v-if="isAuthenticated" href="#"
+            <Link v-if="isAuthenticated" :href="route('profile.index')"
                 class="flex flex-col items-center text-gray-600 hover:text-indigo-600 transition">
             <i class="fas fa-user text-xl"></i>
             <span class="text-xs mt-1">Профиль</span>

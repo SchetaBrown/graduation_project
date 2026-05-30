@@ -15,7 +15,7 @@ const props = defineProps({
         default: () => []
     },
     statuses: {
-        type: Array,
+        type: Object,
         default: () => []
     }
 });
@@ -74,8 +74,8 @@ const getStatusLabel = (status) => {
                     <select v-model="localFilters.status"
                         class="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white outline-none transition appearance-none cursor-pointer">
                         <option value="">Все статусы</option>
-                        <option v-for="status in statuses" :key="status" :value="status">
-                            {{ getStatusLabel(status) }}
+                        <option v-for="(label, value) in statuses" :key="value" :value="value">
+                            {{ label }}
                         </option>
                     </select>
                     <i

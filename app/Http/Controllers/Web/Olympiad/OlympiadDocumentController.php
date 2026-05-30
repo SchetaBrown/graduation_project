@@ -6,13 +6,13 @@ use App\Enums\Status;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Update\Olympiad\UpdateOlympiadDocumentByParticipantRequest;
 use App\Models\Document;
+use App\Models\Olympiad;
 use App\Models\OlympiadApplication;
 use App\Models\OlympiadApplicationDocument;
 use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
-use Throwable;
 
 class OlympiadDocumentController extends Controller
 {
@@ -28,6 +28,7 @@ class OlympiadDocumentController extends Controller
     {
         $storage = Storage::disk('public');
         $application->loadMissing(['olympiad', 'participant.user']);
+        $current_olympiad = Olympiad::where('id', $application->olympiad_id)->first();
 
         $directory = "documents/participants/olympiads/{$application->olympiad->slug}/{$application->participant->user->login}";
         if (!$storage->exists($directory)) {

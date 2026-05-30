@@ -10,7 +10,7 @@ enum Status
     public const REJECTED = 'rejected';
     public const IN_CONTEST = 'in_contest';
     public const OUT_OF_CONTEST = 'out_of_contest';
-    public const UPLOAD = 'upload';
+    public const UPLOAD = 'uploaded';
     public const REGISTER_OPEN = 'register_open';
     public const REGISTER_CLOSED = 'register_closed';
     public const COMPLETED = 'completed';

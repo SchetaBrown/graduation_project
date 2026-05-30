@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Document;
 use App\Models\EducationManager;
 use App\Models\Olympiad;
 use App\Models\OlympiadGroup;
@@ -24,14 +23,9 @@ class OlympiadGroupSeeder extends Seeder
                     'education_manager_id' => $manager->id,
                 ]);
 
-                $pathConsentMgr = $pdfService->generateConsentEducationManager($manager, $olympiad);
-
-                $pathAppMgr = $pdfService->generateEducationManagerApplication($group);
-
-                $group->update([
-                    'consent_document_id' => $pathConsentMgr->id,
-                    'application_document_id' => $pathAppMgr->id,
-                ]);
+                $pdfService->generateConsentEducationManager($manager, $olympiad, $group);
+                $pdfService->generateEducationManagerApplication($group);
+                $pdfService->generateEducationManagerParticipantOrder($group);
             }
         }
     }

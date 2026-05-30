@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\Olympiad\EnsureOlympiadIsOpenMiddleware;
 use App\Http\Middleware\Role\AdminMiddleware;
 use App\Http\Middleware\Role\EducationManagerMiddleware;
 use App\Http\Middleware\Role\OlympiadManagerMiddleware;
@@ -22,7 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'is_participant' => ParticipantMiddleware::class,
             'is_admin' => AdminMiddleware::class,
             'is_olympiad_manager' => OlympiadManagerMiddleware::class,
-            'is_education_manager' => EducationManagerMiddleware::class
+            'is_education_manager' => EducationManagerMiddleware::class,
+
+            // Олимпиады
+            'olympiad.open' => EnsureOlympiadIsOpenMiddleware::class,
         ]);
 
         $middleware->web(append: [

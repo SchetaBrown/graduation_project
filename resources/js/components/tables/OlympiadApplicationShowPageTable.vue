@@ -36,17 +36,15 @@
                                 <p class="text-sm text-gray-800">{{ application.participant_education_school?.name ||
                                     '—' }}</p>
                                 <p class="text-xs text-gray-400 mt-0.5">{{
-                                    application.participant_education_direction?.name || '—' }}</p>
+                                    application.participant_education_direction?.code || '—' }} {{
+                                        application.participant_education_direction?.name || '—' }}</p>
                             </div>
                         </td>
                         <td class="px-6 py-4">
                             <span class="text-sm text-gray-600">{{ application.participant_course || '—' }} курс</span>
                         </td>
                         <td class="px-6 py-4">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <Status :status="application.status" :show-icon="true" size="sm" />
-                                <Status :status="application.contest_status" :show-icon="true" size="sm" />
-                            </div>
+                            <Status :status="application.status" :show-icon="true" size="sm" />
                         </td>
                         <td class="px-6 py-4">
                             <div class="flex items-center gap-1">

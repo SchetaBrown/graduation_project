@@ -4,7 +4,7 @@ import { computed, ref, onMounted, onUnmounted } from 'vue';
 
 const page = usePage();
 const isAuthenticated = computed(() => !!page.props.is_auth?.user_info);
-const user = computed(() => page.props.is_auth?.user_info);
+const user = computed(() => page.props.is_auth?.user_info.data);
 
 const isDropdownOpen = ref(false);
 const dropdownRef = ref(null);
@@ -85,11 +85,11 @@ onUnmounted(() => {
 
                             <div v-if="isDropdownOpen"
                                 class="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-100 py-1 z-50">
-                                <Link href="#"
+                                <Link :href="route('profile.index')"
                                     class="block px-4 py-2 text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition">
                                 <i class="fas fa-user mr-2 w-5"></i> Профиль
                                 </Link>
-                                <Link :href="route('participant.olympiad-applications.show')"
+                                <Link v-if="user.role.slug === 'participant'" :href="route('participant.olympiad-applications.show')"
                                     class="block px-4 py-2 text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition">
                                 <i class="fas fa-file-alt mr-2 w-5"></i> Мои заявки
                                 </Link>

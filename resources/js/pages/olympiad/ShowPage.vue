@@ -26,8 +26,6 @@ const props = defineProps({
 
 const news = computed(() => props.olympiad.news || []);
 const participantTypes = computed(() => props.olympiad.participant_types || []);
-
-console.log(props.applications)
 </script>
 
 <template>
@@ -54,7 +52,7 @@ console.log(props.applications)
                         :out-contest-limit="olympiad.out_contest_limit" />
                 </div>
             </div>
-            <div class="mt-4 w-full">   
+            <div class="mt-4 w-full">
                 <OlympiadApplicationShowPageTable :applications="applications.data" />
             </div>
         </div>

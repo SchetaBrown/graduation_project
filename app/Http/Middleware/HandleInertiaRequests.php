@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Resources\User\UserResource;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -26,7 +27,7 @@ class HandleInertiaRequests extends Middleware
             'csrf_token' => csrf_token(),
             'is_auth' => $auth_status ? [
                 'user_role' => $user_info->role->name,
-                'user_info' => $user_info,
+                'user_info' => new UserResource($user_info),
             ] : null,
             'flash' => [
                 'success' => fn() => $request->session()->get('success'),

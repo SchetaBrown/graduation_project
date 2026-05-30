@@ -13,7 +13,7 @@ return new class extends Migration {
 
             $table->string('path');
             $table->enum('status', ['uploaded', 'verified', 'rejected'])->default('uploaded');
-            $table->enum('type', ['participant_application', 'participant_consent', 'manager_application', 'manager_consent', 'other']);
+            $table->enum('type', ['participant_application', 'participant_consent', 'manager_application', 'manager_consent', 'manager_participant_order', 'other']);
 
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
 

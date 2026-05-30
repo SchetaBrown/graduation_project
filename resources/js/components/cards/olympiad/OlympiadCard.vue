@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import Status from '../../other/StatusBadge.vue'
 
 const props = defineProps({
     olympiad: {

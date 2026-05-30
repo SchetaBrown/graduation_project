@@ -64,13 +64,16 @@ class OlympiadApplicationController extends Controller
                 ->where('olympiad_id', $current_olympiad->id)
                 ->first();
 
+
             if ($existingApplication && $existingApplication->status !== 'rejected') {
                 throw new Exception('Заявка на эту олимпиаду уже была подана ранее.');
             }
 
             DB::beginTransaction();
 
+
             $group = OlympiadGroup::where('olympiad_id', $current_olympiad->id)->where('education_manager_id', $request->education_manager_id)->first();
+
 
             $olympiad_application = OlympiadApplication::create([
                 'olympiad_group_id' => $group->id,
@@ -83,7 +86,7 @@ class OlympiadApplicationController extends Controller
                 'education_manager_id' => $request->education_manager_id,
                 'qualification_score' => $request->qualification_score ?? 0,
                 'contest_status' => $request->contest_status ?? Status::IN_CONTEST,
-                'status' => 'pending_education_manager',
+                'status' => Status::PENDING_EDUCATION_MANAGER,
             ]);
 
             $pdf_service->generateParticipantApplication($olympiad_application);
@@ -94,6 +97,7 @@ class OlympiadApplicationController extends Controller
             return redirect()->route('olympiads.show', ['olympiad' => $current_olympiad->slug])
                 ->with('success', 'Ваша заявка направлена на рассмотрение руководителю');
         } catch (Exception $e) {
+            dd($e->getMessage());
             DB::rollBack();
 
             return back()->with('error', $e->getMessage());

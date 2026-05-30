@@ -16,7 +16,7 @@ const props = defineProps({
         default: () => []
     },
     statuses: {
-        type: Array,
+        type: Object,
         default: () => []
     },
     filters: {
