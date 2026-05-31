@@ -5,7 +5,7 @@ import AppLayout from '../../../../layouts/AppLayout.vue';
 import Pagination from '../../../../components/other/Pagination.vue';
 import ApplicationsFilter from '../../../../components/forms/filters/application/ApplicationsFilter.vue';
 import BulkActionsBar from '../../../../components/bulk-actions/BulkActionsBar.vue';
-import ApplicationCard from '../../../../components/cards/application/ApplicationParticipantCard.vue';
+import ApplicationParticipantCard from '../../../../components/cards/application/ApplicationParticipantCard.vue';
 import UploadManagerDocumentModal from '../../../../components/modals/education-manager/UploadManagerDocumentModal.vue';
 import RejectModal from '../../../../components/modals/application/RejectModal.vue';
 import ConfirmModal from '../../../../components/modals/ConfirmModal.vue';
@@ -71,6 +71,24 @@ const canBulkChangeStatus = computed(() => {
     return !hasProcessed;
 });
 
+const handleUploadDocument = (application, documentType) => {
+    openUploadDocumentModal(application, documentType);
+};
+
+const handleUpdateContest = (application, contestStatus) => {
+    updateContestStatus(application, contestStatus);
+};
+
+const handleApprove = (application) => {
+    updateApplicationStatus(application, 'pending_olympiad_manager');
+};
+
+const handleReject = (application) => {
+    openRejectModalForApplication(application, (app, reason) => {
+        updateApplicationStatus(app, 'rejected', reason);
+    });
+};
+
 const openConfirmModal = (config, callback) => {
     confirmConfig.value = { ...confirmConfig.value, ...config };
     confirmCallback.value = callback;
@@ -97,7 +115,6 @@ const saveHotelInfo = (formData) => {
     }), {
         preserveScroll: true,
         onSuccess: () => {
-            // Обновляем локальные данные после успешного сохранения
             hotelForm.needs_hotel = formData.needs_hotel;
             hotelForm.participant_count = formData.participant_count;
             hotelForm.check_in = formData.check_in;
@@ -106,18 +123,17 @@ const saveHotelInfo = (formData) => {
     });
 };
 
-const handleToggleNeedsHotel = (needsHotel) => {
-    const formData = {
-        needs_hotel: needsHotel,
-        participant_count: 1,
-        check_in: '',
-        check_out: ''
-    };
-    saveHotelInfo(formData);
-};
-
 const openManagerDocModal = (documentType, document = null) => {
-    managerDocForm.type = documentType;
+    let mappedType = documentType;
+
+    const validTypes = ['manager_consent', 'manager_application', 'manager_participant_order'];
+
+    if (!validTypes.includes(mappedType)) {
+        console.error('Неверный тип документа:', mappedType);
+        return;
+    }
+
+    managerDocForm.type = mappedType;
     managerDocForm.file = null;
     managerDocForm.clearErrors();
     selectedDocument.value = document;
@@ -146,10 +162,11 @@ const uploadManagerDocument = () => {
     const url = selectedDocument.value
         ? route('olympiad.applications.education-manager.update-document', {
             olympiad: props.olympiad.slug,
-            document: selectedDocument.value.id
+            document: selectedDocument.value
         })
-        : route('olympiad.applications.education-manager.upload-document', {
-            olympiad: props.olympiad.slug
+        : route('olympiad.applications.education-manager.update-document', {
+            olympiad: props.olympiad.slug,
+            document: selectedDocument.value
         });
 
     managerDocForm.patch(url, {
@@ -161,12 +178,6 @@ const uploadManagerDocument = () => {
             selectedDocument.value = null;
         }
     });
-};
-
-const openRejectModalForDocument = (document, callback) => {
-    selectedDocument.value = document;
-    rejectCallback.value = callback;
-    showRejectModal.value = true;
 };
 
 const updateContestStatus = (application, contestStatus) => {
@@ -306,16 +317,6 @@ const openRejectModalForBulk = (callback) => {
     showRejectModal.value = true;
 };
 
-const handleReject = (reason) => {
-    if (rejectCallback.value) {
-        if (selectedApplication.value) {
-            rejectCallback.value(selectedApplication.value, reason);
-        } else {
-            rejectCallback.value(reason);
-        }
-    }
-};
-
 const canChangeStatus = (application) => {
     return application.contest_status !== 'out_of_contest' && application.status === 'pending_education_manager';
 };
@@ -335,11 +336,14 @@ const canShowContestButtons = (application) => {
 
             <ApplicationsFilter :olympiad-slug="olympiad.slug" :filters="filters" />
 
+            <!-- Документы руководителя -->
             <EducationManagerDocuments :education_manager_documents="education_manager_documents"
                 @upload-document="openManagerDocModal" />
 
+            <!-- Общежитие -->
             <EducationManagerHotel :hotel-form="hotelForm" :processing="hotelForm.processing" @save="saveHotelInfo" />
 
+            <!-- Массовые действия -->
             <div class="flex gap-2 mb-4">
                 <BulkActionsBar v-if="selectedApplications.length > 0" :count="selectedApplications.length"
                     @update-contest="bulkUpdateContestStatus" :bulk-approve-disabled="!canBulkChangeStatus"
@@ -348,68 +352,31 @@ const canShowContestButtons = (application) => {
                     @bulk-reject="bulkUpdateStatus('rejected')" />
             </div>
 
-            <div v-if="applications?.data?.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <ApplicationCard v-for="application in applications.data" :key="application.id"
+            <!-- Заявки участников (карточки на всю ширину) -->
+            <div v-if="applications?.data?.length > 0" class="space-y-5">
+                <ApplicationParticipantCard v-for="application in applications.data" :key="application.id"
                     :application="application" :selected="selectedApplications.includes(application.id)" @toggle-select="selectedApplications.includes(application.id)
                         ? selectedApplications = selectedApplications.filter(id => id !== application.id)
-                        : selectedApplications.push(application.id)">
-
-                    <template #documents>
-                        <div v-if="application.olympiad_application_documents?.length > 0"
-                            class="mt-4 pt-3 border-t border-gray-100">
-                            <p class="text-xs font-medium text-gray-500 mb-2 flex items-center gap-1">
-                                <i class="fas fa-user"></i> Документы участника:
-                            </p>
-                            <div class="flex flex-wrap gap-2">
-                                <a v-for="doc in application.olympiad_application_documents" :key="doc.id"
-                                    :href="`/storage/${doc.document.path}`" target="_blank"
-                                    class="inline-flex items-center gap-2 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg hover:bg-indigo-50 transition text-sm">
-                                    <i class="fas fa-file-pdf text-red-500"></i>
-                                    {{ doc.document.type === 'participant_application' ? 'Заявка на участие' : 'Согласие на обработку ПД' }}
-                                </a>
-                            </div>
-                        </div>
-                    </template>
-
-                    <template #actions>
-                        <div class="grid grid-cols-2 gap-2" v-if="canShowContestButtons(application)">
-                            <SecondaryButton :is-active="application.contest_status === 'in_contest'"
-                                active-class="bg-blue-600 text-white border-blue-600 hover:bg-blue-700"
-                                @click="updateContestStatus(application, 'in_contest')" class="w-full">
-                                В конкурсе
-                            </SecondaryButton>
-                            <SecondaryButton :is-active="application.contest_status === 'out_of_contest'"
-                                active-class="bg-blue-600 text-white border-blue-600 hover:bg-blue-700"
-                                @click="updateContestStatus(application, 'out_of_contest')" class="w-full">
-                                Вне конкурса
-                            </SecondaryButton>
-                        </div>
-                        <div v-if="canChangeStatus(application)" class="grid grid-cols-2 gap-2">
-                            <PrimaryButton size="sm" class="bg-green-600 hover:bg-green-700 w-full justify-center"
-                                @click="updateApplicationStatus(application, 'pending_olympiad_manager')">
-                                <i class="fas fa-check mr-1"></i> Принять
-                            </PrimaryButton>
-                            <DangerButton size="sm" class="w-full justify-center"
-                                @click="openRejectModalForApplication(application, (app, reason) => updateApplicationStatus(app, 'rejected', reason))">
-                                <i class="fas fa-times mr-1"></i> Отклонить
-                            </DangerButton>
-                        </div>
-                    </template>
-                </ApplicationCard>
+                        : selectedApplications.push(application.id)"
+                    @update-contest="(contestStatus) => handleUpdateContest(application, contestStatus)"
+                    @approve="() => handleApprove(application)" @reject="() => handleReject(application)"
+                    @upload-document="(documentType) => handleUploadDocument(application, documentType)" />
             </div>
 
             <EmptyState v-else icon="fas fa-file-alt" title="Заявки не найдены"
                 description="Попробуйте изменить параметры фильтрации" />
+
             <Pagination :links="applications.links" />
         </div>
 
         <UploadManagerDocumentModal :show="showManagerDocModal"
             :title="managerDocForm.type === 'manager_application' ? 'Загрузка заявки руководителя' : managerDocForm.type === 'manager_consent' ? 'Загрузка согласия руководителя' : 'Загрузка приказа'"
-            :subtitle="group?.manager?.user?.surname + ' ' + group?.manager?.user?.name" :file="managerDocForm.file"
+            :file="managerDocForm.file"
             :errors="managerDocForm.errors" :processing="managerDocForm.processing" @close="showManagerDocModal = false"
             @file-change="onManagerFileChange" @upload="uploadManagerDocument" />
 
         <RejectModal :show="showRejectModal" @close="showRejectModal = false" @confirm="handleReject" />
+
         <ConfirmModal :show="showConfirmModal" :title="confirmConfig.title" :message="confirmConfig.message"
             :type="confirmConfig.type" :confirm-text="confirmConfig.confirmText" @close="showConfirmModal = false"
             @confirm="handleConfirm" />

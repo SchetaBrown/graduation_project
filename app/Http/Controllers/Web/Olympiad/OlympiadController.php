@@ -15,7 +15,10 @@ class OlympiadController extends Controller
 {
     public function index(Request $request)
     {
-        $olympiads = Olympiad::with(['direction'])->filter($request->all())->paginate(12)->withQueryString();
+        $user = auth()->user();
+        $olympiad_query = Olympiad::with(['direction']);
+
+        $olympiads = $olympiad_query->filter($request->all())->orderBy('status')->paginate(12)->withQueryString();
         $directions = OlympiadDirection::get();
         $statuses = Olympiad::getStatuses();
         $filters = $request->all();

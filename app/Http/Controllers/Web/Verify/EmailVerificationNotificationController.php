@@ -10,11 +10,11 @@ class EmailVerificationNotificationController extends Controller
     public function __invoke(Request $request)
     {
         if ($request->user()->hasVerifiedEmail()) {
-            return redirect()->intended(route('olympiad.index'));
+            return redirect()->intended(route('index'));
         }
 
         $request->user()->sendEmailVerificationNotification();
 
-        return back()->with('success', 'Письмо отправлено');
+        return back()->with('message', 'Письмо отправлено');
     }
 }

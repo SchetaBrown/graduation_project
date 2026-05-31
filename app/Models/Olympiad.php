@@ -62,6 +62,11 @@ class Olympiad extends Model
         return $this->belongsToMany(User::class, 'olympiad_employees');
     }
 
+    public function olympiadManager()
+    {
+        return $this->belongsTo(User::class);
+    }
+
     // Другие методы
     public static function getStatuses(): array
     {

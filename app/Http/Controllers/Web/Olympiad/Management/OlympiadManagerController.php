@@ -30,12 +30,12 @@ class OlympiadManagerController extends Controller
                         ->with([
                             'participantEducationSchool',
                             'participantEducationDirection',
-                            'olympiadApplicationDocuments.document'
+                            'olympiadApplicationDocuments.updatedDocument'
                         ]);
                 },
 
                 'educationManager.user',
-                'olympiadGroupDocuments.document',
+                'olympiadGroupDocuments.updatedDocument',
             ])
                 ->where('olympiad_id', $current_olympiad->id)
                 ->get()
@@ -44,6 +44,18 @@ class OlympiadManagerController extends Controller
 
 
         return Inertia::render('olympiad/management/olympiad-manager/ShowPage', [
+            'groups' => $groups,
+            'olympiad' => $current_olympiad,
+        ]);
+    }
+
+    public function showGeneralInfo(string $olympiad)
+    {
+        $current_olympiad = Olympiad::with(['direction'])->whereSlug($olympiad)->first();
+        $groups = OlympiadGroup::with(['educationManager'])->whereHas('olympiad', function ($q) use ($olympiad) {
+            $q->whereSlug($olympiad);
+        })->get();
+        return Inertia::render('olympiad/management/olympiad-manager/GeneralInfoPage', [
             'groups' => $groups,
             'olympiad' => $current_olympiad,
         ]);

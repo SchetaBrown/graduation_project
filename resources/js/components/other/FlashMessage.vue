@@ -6,57 +6,37 @@ const { message, type, hideFlash } = useFlashMessage();
 
 const iconClass = computed(() => {
     switch (type.value) {
-        case 'success':
-            return 'fas fa-check-circle';
-        case 'error':
-            return 'fas fa-xmark-circle';
-        case 'warning':
-            return 'fas fa-circle-exclamation';
-        case 'info':
-        default:
-            return 'fas fa-circle-info';
+        case 'success': return 'fas fa-check-circle';
+        case 'error': return 'fas fa-xmark-circle';
+        case 'warning': return 'fas fa-circle-exclamation';
+        default: return 'fas fa-circle-info';
     }
 });
 
 const bgClass = computed(() => {
     switch (type.value) {
-        case 'success':
-            return 'bg-white border-l-4 border-l-green-500 shadow-lg';
-        case 'error':
-            return 'bg-white border-l-4 border-l-red-500 shadow-lg';
-        case 'warning':
-            return 'bg-white border-l-4 border-l-yellow-500 shadow-lg';
-        case 'info':
-        default:
-            return 'bg-white border-l-4 border-l-blue-500 shadow-lg';
+        case 'success': return 'bg-white border-l-4 border-l-green-500 shadow-lg';
+        case 'error': return 'bg-white border-l-4 border-l-red-500 shadow-lg';
+        case 'warning': return 'bg-white border-l-4 border-l-yellow-500 shadow-lg';
+        default: return 'bg-white border-l-4 border-l-blue-500 shadow-lg';
     }
 });
 
 const textClass = computed(() => {
     switch (type.value) {
-        case 'success':
-            return 'text-green-700';
-        case 'error':
-            return 'text-red-700';
-        case 'warning':
-            return 'text-yellow-700';
-        case 'info':
-        default:
-            return 'text-blue-700';
+        case 'success': return 'text-green-700';
+        case 'error': return 'text-red-700';
+        case 'warning': return 'text-yellow-700';
+        default: return 'text-blue-700';
     }
 });
 
 const iconColorClass = computed(() => {
     switch (type.value) {
-        case 'success':
-            return 'text-green-500';
-        case 'error':
-            return 'text-red-500';
-        case 'warning':
-            return 'text-yellow-500';
-        case 'info':
-        default:
-            return 'text-blue-500';
+        case 'success': return 'text-green-500';
+        case 'error': return 'text-red-500';
+        case 'warning': return 'text-yellow-500';
+        default: return 'text-blue-500';
     }
 });
 </script>

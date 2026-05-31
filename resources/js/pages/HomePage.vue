@@ -4,7 +4,7 @@ import Pagination from '../components/other/Pagination.vue';
 import OlympiadCard from '../components/cards/olympiad/OlympiadCard.vue';
 import HomePageOlympiadFilterForm from '../components/forms/filters/olympiad/HomePageOlympiadFilterForm.vue';
 import { ref, watch } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { router, Head } from '@inertiajs/vue3';
 
 const props = defineProps({
     olympiads: {
@@ -45,7 +45,7 @@ const handleUpdateFilters = (newFilters) => {
 </script>
 
 <template>
-    <AppLayout>
+    <AppLayout title="Главная">
         <div class="space-y-8">
             <div>
                 <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Все олимпиады</h1>

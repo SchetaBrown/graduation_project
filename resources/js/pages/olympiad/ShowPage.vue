@@ -8,6 +8,7 @@ import OlympiadRegisterCard from '../../components/cards/olympiad/partials/show/
 import OlympiadQuotas from '../../components/cards/olympiad/partials/show/OlympiadQuotas.vue';
 import OlympiadApplicationShowPageTable from '../../components/tables/OlympiadApplicationShowPageTable.vue'
 import { computed } from 'vue';
+import { Head } from '@inertiajs/vue3';
 
 const props = defineProps({
     olympiad: {
@@ -30,6 +31,10 @@ const participantTypes = computed(() => props.olympiad.participant_types || []);
 
 <template>
     <AppLayout>
+
+        <Head>
+            <title>{{ olympiad.name }}</title>
+        </Head>
         <div class="max-w-5xl mx-auto py-10">
             <div class="mb-10">
                 <OlympiadBadge :status="olympiad.status" :direction-name="olympiad.direction?.name" />

@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Enums\Status;
+use App\Enums\Status; // Убедись, что этот enum существует или убери, если не нужен
 use App\Enums\Type;
 use App\Models\Document;
 use App\Models\EducationManager;
@@ -15,6 +15,7 @@ use App\Models\Participant;
 use App\Models\User;
 use App\Services\Interfaces\PdfDocumentServiceInterface;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -22,16 +23,25 @@ class PdfDocumentService implements PdfDocumentServiceInterface
 {
     protected function savePdf(string $view, array $data, string $directory, User $user, string $type)
     {
-        $groupId = isset($data['group']) ? $data['group']->id : null;
+        $groupId = $data['group']?->id ?? null;
+        $applicationId = $data['application']?->id ?? null;
+
+        $existingDoc = null;
 
         if ($groupId) {
-            $existingLink = OlympiadGroupDocument::where('olympiad_group_id', $groupId)
-                ->whereHas('document', fn($q) => $q->where('type', $type))
+            $link = OlympiadGroupDocument::where('olympiad_group_id', $groupId)
+                ->whereHas('sampleDocument', fn($q) => $q->where('type', $type))
                 ->first();
+            $existingDoc = $link?->sampleDocument;
+        } elseif ($applicationId) {
+            $link = OlympiadApplicationDocument::where('olympiad_application_id', $applicationId)
+                ->whereHas('sampleDocument', fn($q) => $q->where('type', $type))
+                ->first();
+            $existingDoc = $link?->sampleDocument;
+        }
 
-            if ($existingLink) {
-                return $existingLink->document;
-            }
+        if ($existingDoc) {
+            return $existingDoc;
         }
 
         $storage = Storage::disk('public');
@@ -39,52 +49,57 @@ class PdfDocumentService implements PdfDocumentServiceInterface
             $storage->makeDirectory($directory);
         }
 
-        $filename = Str::uuid()->toString() . '.pdf';
+        $filename = Str::uuid() . '.pdf';
         $path = "{$directory}/{$filename}";
 
+        // 3. Генерация PDF
         $pdf = Pdf::loadView($view, $data);
         $pdf->setPaper('A4');
         $pdf->setOptions([
-            'isHtml5ParserEnabled' => true,
             'defaultFont' => 'DejaVu Sans',
+            'isRemoteEnabled' => true,
+            'logOutputFile' => null,
         ]);
 
         $storage->put($path, $pdf->output());
 
-        $document = Document::create([
-            'user_id' => $user->id,
-            'path' => $path,
-            'type' => $type,
-        ]);
+        return DB::transaction(function () use ($storage, $path, $user, $type, $groupId, $applicationId) {
 
-        if ($groupId) {
-            OlympiadGroupDocument::create([
-                'status' => Status::PENDING_OLYMPIAD_MANAGER,
-                'document_id' => $document->id,
-                'olympiad_group_id' => $groupId,
+            $document = Document::create([
+                'user_id' => $user->id,
+                'path' => $path,
+                'type' => $type,
             ]);
-        } elseif ($user->isParticipant() && isset($data['application'])) {
-            OlympiadApplicationDocument::create([
-                'document_id' => $document->id,
-                'olympiad_application_id' => $data['application']->id,
-                'education_manager_status' => Status::PENDING_EDUCATION_MANAGER,
-                'olympiad_manager_status' => Status::PENDING_OLYMPIAD_MANAGER,
-            ]);
-        }
 
-        return $document;
+            if ($groupId) {
+                // ✅ Создаем связь через sample_document_id
+                OlympiadGroupDocument::create([
+                    'olympiad_group_id' => $groupId,
+                    'sample_document_id' => $document->id,
+                    // status и прочее можно добавить сюда, если нужно по дефолту
+                ]);
+            } elseif ($applicationId) {
+                // ✅ Создаем связь через sample_document_id
+                OlympiadApplicationDocument::create([
+                    'olympiad_application_id' => $applicationId,
+                    'sample_document_id' => $document->id,
+                ]);
+            }
+
+            return $document;
+        });
     }
 
     public function generateConsentParticipant(Participant $participant, OlympiadApplication $application)
     {
-        $olympiad = Olympiad::where('id', $application->olympiad_id)->first();
+        $application->loadMissing(['olympiad']);
         $directory = "documents/participants/olympiads/{$application->olympiad->slug}/{$participant->user->login}";
 
         return $this->savePdf(
             'documents.participant.consent-participant',
             [
                 'participant' => $participant,
-                'olympiad' => $olympiad,
+                'olympiad' => $application->olympiad,
                 'application' => $application,
                 'date' => now()->format('d.m.Y'),
             ],
@@ -96,7 +111,7 @@ class PdfDocumentService implements PdfDocumentServiceInterface
 
     public function generateConsentEducationManager(EducationManager $manager, Olympiad $olympiad, OlympiadGroup $group)
     {
-        $manager->load(['user', 'educationSchool']);
+        $manager->loadMissing(['user', 'educationSchool']);
         $directory = "documents/managers/olympiads/{$olympiad->slug}/{$manager->user->login}";
 
         return $this->savePdf(
@@ -104,8 +119,8 @@ class PdfDocumentService implements PdfDocumentServiceInterface
             [
                 'manager' => $manager,
                 'olympiad' => $olympiad,
-                'date' => now()->format('d.m.Y'),
                 'group' => $group,
+                'date' => now()->format('d.m.Y'),
             ],
             $directory,
             $manager->user,
@@ -115,7 +130,7 @@ class PdfDocumentService implements PdfDocumentServiceInterface
 
     public function generateEducationManagerApplication(OlympiadGroup $group)
     {
-        $group->load(['olympiad', 'educationManager.user', 'educationManager.educationSchool']);
+        $group->loadMissing(['olympiad', 'educationManager.user', 'educationManager.educationSchool']);
         $directory = "documents/managers/olympiads/{$group->olympiad->slug}/{$group->educationManager->user->login}";
 
         return $this->savePdf(
@@ -129,7 +144,7 @@ class PdfDocumentService implements PdfDocumentServiceInterface
 
     public function generateParticipantApplication(OlympiadApplication $application)
     {
-        $application->load(['olympiad', 'participant.user']);
+        $application->loadMissing(['olympiad', 'participant.user']);
         $directory = "documents/participants/olympiads/{$application->olympiad->slug}/{$application->participant->user->login}";
 
         return $this->savePdf(
@@ -143,8 +158,9 @@ class PdfDocumentService implements PdfDocumentServiceInterface
 
     public function generateEducationManagerParticipantOrder(OlympiadGroup $group)
     {
-        $group->load(['olympiad', 'educationManager.user', 'educationManager.educationSchool']);
+        $group->loadMissing(['olympiad', 'educationManager.user', 'educationManager.educationSchool']);
         $directory = "documents/managers/olympiads/{$group->olympiad->slug}/{$group->educationManager->user->login}";
+
         return $this->savePdf(
             'documents.education-manager.participant-order',
             ['group' => $group],

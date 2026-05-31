@@ -36,7 +36,6 @@ const userData = computed(() => {
                 role: data.user.role.name,
             };
         } else if (roleSlug.value === 'education_manager') {
-            console.log(data)
             return {
                 surname: data.user.surname,
                 name: data.user.name,
@@ -81,7 +80,7 @@ const updatePassword = () => {
 </script>
 
 <template>
-    <AppLayout>
+    <AppLayout title="Профиль">
         <div class="container mx-auto px-4 py-8 max-w-4xl">
             <!-- Хлебные крошки -->
             <div class="flex items-center gap-2 text-sm text-gray-500 mb-6">

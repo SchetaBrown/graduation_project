@@ -27,6 +27,7 @@ return new class extends Migration {
             $table->text('declined_name')->nullable();
 
             $table->foreignId('olympiad_direction_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('olympiad_manager_id')->nullable()->constrained('users')->nullOnDelete();
 
             $table->timestamps();
         });

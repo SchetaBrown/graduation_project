@@ -15,9 +15,12 @@ class OlympiadGroupDocumentResource extends JsonResource
             'olympiad_manager_approved' => $this->olympiad_manager_approved,
             'olympiad_manager_reject_reason' => $this->olympiad_manager_reject_reason,
             'olympiad_manager_reviewed_at' => $this->olympiad_manager_reviewed_at,
-            'document' => $this->whenLoaded('document', function () {
-                return new DocumentResource($this->document);
-            })
+            'sample_document' => $this->whenLoaded('sampleDocument', function () {
+                return new DocumentResource($this->sampleDocument);
+            }),
+            'updated_document' => $this->whenLoaded('updatedDocument', function () {
+                return new DocumentResource($this->updatedDocument);
+            }),
         ];
     }
 }

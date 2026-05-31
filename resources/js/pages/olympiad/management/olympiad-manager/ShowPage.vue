@@ -229,11 +229,12 @@ const formatDate = (date) => {
         minute: '2-digit'
     });
 };
+
+console.log(props.groups)
 </script>
 
 <template>
     <OlympiadAppicationLayout :olympiad="olympiad">
-        <!-- Баннер о блокировке -->
         <div v-if="!canEdit" class="mb-6 p-3 bg-red-50 border border-red-200 rounded-lg">
             <div class="flex items-center gap-2">
                 <i class="fas fa-lock text-red-500"></i>
@@ -284,7 +285,6 @@ const formatDate = (date) => {
                     </div>
                 </div>
 
-                <!-- Документы руководителя (3 документа) -->
                 <div v-if="expandedGroups.includes(group.id)" class="p-5 bg-gray-50/30 border-b border-gray-100">
                     <h3 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
                         <i class="fas fa-folder-open text-indigo-500"></i>
@@ -296,9 +296,14 @@ const formatDate = (date) => {
                             <div class="flex items-center justify-between mb-2">
                                 <span class="text-sm font-medium text-gray-700">{{
                                     getManagerDocumentTitle(doc.document?.type) }}</span>
-                                <a :href="`/storage/${doc.document?.path}`" target="_blank"
-                                    class="text-indigo-500 hover:text-indigo-600">
+                                <!-- Ссылка на скачивание updated_document -->
+                                <a v-if="doc.updated_document" :href="`/storage/${doc.updated_document.path}`"
+                                    target="_blank" class="text-indigo-500 hover:text-indigo-600">
                                     <i class="fas fa-download"></i>
+                                </a>
+                                <a v-else-if="doc.sample_document" :href="`/storage/${doc.sample_document.path}`"
+                                    target="_blank" class="text-gray-400 hover:text-indigo-500">
+                                    <i class="fas fa-eye"></i>
                                 </a>
                             </div>
                             <div class="flex items-center justify-between mt-2">
@@ -329,7 +334,7 @@ const formatDate = (date) => {
                     </div>
                 </div>
 
-                <!-- Общежитие (для всей группы) -->
+                <!-- Общежитие -->
                 <div v-if="expandedGroups.includes(group.id)" class="p-5 bg-gray-50/30 border-b border-gray-100">
                     <h3 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
                         <i class="fas fa-hotel text-indigo-500"></i>
@@ -341,7 +346,7 @@ const formatDate = (date) => {
                                 <i class="fas fa-users text-indigo-500 w-4"></i>
                                 <span class="text-sm text-gray-600">Участников:</span>
                                 <span class="text-sm font-medium text-gray-800">{{ group.participants_count || 1
-                                }}</span>
+                                    }}</span>
                             </div>
                             <div class="flex items-center gap-2">
                                 <i class="fas fa-calendar-check text-indigo-500 w-4"></i>
@@ -354,9 +359,7 @@ const formatDate = (date) => {
                                 <span class="text-sm font-medium text-gray-800">{{ group.check_out || '—' }}</span>
                             </div>
                         </div>
-                        <div v-else class="text-sm text-gray-400 italic">
-                            Общежитие не требуется
-                        </div>
+                        <div v-else class="text-sm text-gray-400 italic">Общежитие не требуется</div>
                     </div>
                 </div>
 
@@ -411,18 +414,6 @@ const formatDate = (date) => {
                                         class="flex-1 min-w-[120px] px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                                         <i class="fas fa-times"></i> Отклонить
                                     </button>
-                                    <span
-                                        v-if="application.status === 'approved' && application.olympiad_manager_reviewed_at"
-                                        class="text-xs text-green-600 flex items-center gap-1">
-                                        <i class="fas fa-check-circle"></i> Принято {{
-                                            formatDate(application.olympiad_manager_reviewed_at) }}
-                                    </span>
-                                    <span
-                                        v-if="application.status === 'rejected' && application.olympiad_manager_reviewed_at"
-                                        class="text-xs text-red-600 flex items-center gap-1">
-                                        <i class="fas fa-times-circle"></i> Отклонено {{
-                                            formatDate(application.olympiad_manager_reviewed_at) }}
-                                    </span>
                                 </div>
 
                                 <!-- Причина отклонения -->

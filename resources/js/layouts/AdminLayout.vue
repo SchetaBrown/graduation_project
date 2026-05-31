@@ -1,5 +1,6 @@
 <template>
     <div class="min-h-screen bg-gray-50">
+        <FlashMessage />
         <!-- Мобильная шапка -->
         <div class="lg:hidden fixed top-0 left-0 right-0 z-50 bg-white border-b border-gray-100 px-4 py-3">
             <div class="flex items-center justify-between">
@@ -50,7 +51,6 @@
                     </div>
                 </nav>
 
-                <!-- Нижняя часть -->
                 <div class="p-4 border-t border-gray-100 mt-auto">
                     <Link :href="route('index')"
                         class="block w-full text-left px-4 py-2.5 text-sm rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-all duration-200">
@@ -60,7 +60,6 @@
             </div>
         </aside>
 
-        <!-- Основной контент -->
         <main class="lg:ml-56 pt-14 lg:pt-0">
             <div class="p-6 lg:p-8">
                 <slot />
@@ -72,6 +71,7 @@
 <script setup>
 import { ref } from 'vue';
 import { router, Link } from '@inertiajs/vue3';
+import FlashMessage from '../components/other/FlashMessage.vue'
 
 const props = defineProps({
     currentRoute: {
@@ -83,7 +83,6 @@ const props = defineProps({
 const mobileMenuOpen = ref(false);
 
 const navItems = [
-    { name: 'Панель управления', route: 'admin.index' },
     { name: 'Пользователи', route: 'admin.users.index' },
     { name: 'Олимпиады', route: 'admin.olympiads.index' },
     { name: 'Учебные заведения', route: 'admin.education-schools.index' },

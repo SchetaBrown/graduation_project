@@ -14,7 +14,8 @@ use Illuminate\Database\Eloquent\Model;
     'olympiad_manager_reject_reason',
     'olympiad_manager_reviewed_at',
     'olympiad_application_id',
-    'document_id',
+    'update_document_id',
+    'sample_document_id'
 ])]
 class OlympiadApplicationDocument extends Model
 {
@@ -31,8 +32,13 @@ class OlympiadApplicationDocument extends Model
         return $this->belongsTo(OlympiadApplication::class);
     }
 
-    public function document()
+    public function sampleDocument()
     {
-        return $this->belongsTo(Document::class);
+        return $this->belongsTo(Document::class, 'sample_document_id');
+    }
+
+    public function updatedDocument()
+    {
+        return $this->belongsTo(Document::class, 'update_document_id');
     }
 }

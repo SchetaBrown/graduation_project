@@ -52,7 +52,7 @@ const user = computed(() => {
 </script>
 
 <template>
-    <AppLayout>
+    <AppLayout title="Запись на олимпиаду">
         <div class="max-w-4xl mx-auto py-10 px-4">
             <!-- Заголовок -->
             <div class="mb-8">
@@ -127,9 +127,10 @@ const user = computed(() => {
                             </div>
                             <h2 class="font-medium text-gray-800">Руководитель</h2>
                         </div>
-                        <List v-model="form.education_manager_id" :options="education_managers"
-                            option-label="full_name" option-value="id" placeholder="Выберите руководителя"
-                            :error="form.errors.education_manager_id" />
+                        <List v-model="form.education_manager_id" :options="education_managers" option-label="full_name"
+                            option-value="id" placeholder="Выберите руководителя"
+                            :error="form.errors.education_manager_id" name="education_manager_id"
+                            data-cy="select-manager" />
                         <p class="text-xs text-gray-400 mt-2">
                             <i class="fas fa-info-circle mr-1"></i>
                             Если руководителя нет в списке — обратитесь к администратору
@@ -145,8 +146,8 @@ const user = computed(() => {
                             <h2 class="font-medium text-gray-800">Подтверждение</h2>
                         </div>
                         <label class="flex items-start gap-3 cursor-pointer">
-                            <input type="checkbox" v-model="form.agree_to_terms"
-                                class="mt-0.5 w-4 h-4 text-indigo-600 rounded border-gray-300">
+                            <input type="checkbox" v-model="form.agree_to_terms" name="consent_to_processing"
+                                data-cy="input-consent" class="mt-0.5 w-4 h-4 text-indigo-600 rounded border-gray-300">
                             <span class="text-sm text-gray-600">
                                 Согласен с <a href="#" class="text-indigo-600 hover:underline">условиями участия</a> и
                                 подтверждаю достоверность данных
@@ -162,7 +163,7 @@ const user = computed(() => {
                             class="px-5 py-2 text-sm text-gray-500 hover:text-gray-700 transition">
                         Отмена
                         </Link>
-                        <Button @click="submit" variant="primary" :loading="form.processing"
+                        <Button @click="submit" type="submit" variant="primary" :loading="form.processing"
                             :disabled="!form.agree_to_terms || !form.education_manager_id">
                             {{ form.processing ? 'Отправка...' : 'Отправить заявку' }}
                         </Button>

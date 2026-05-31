@@ -75,7 +75,7 @@ const deleteNews = (news) => {
 </script>
 
 <template>
-    <OlympiadApplicationLayout :olympiad="olympiad">
+    <OlympiadApplicationLayout title="Управление новостями олимпиады" :olympiad="olympiad">
         <div class="flex justify-end mb-6">
             <button @click="openCreateModal"
                 class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition flex items-center gap-2 text-sm font-medium cursor-pointer">

@@ -120,8 +120,19 @@ class OlympiadApplication extends Model
             })
             ->when(!empty($filters['contest_type']), function (Builder $q) use ($filters) {
                 $q->where('contest_status', $filters['contest_type']);
+            })
+            ->when($filters['status'] ?? null, function ($q, $status) {
+                $q->where('status', $status);
+            })
+            ->when($filters['year'] ?? null, function ($q, $year) {
+                $q->whereHas('olympiad', function ($olympiadQuery) use ($year) {
+                    $olympiadQuery->whereYear('reg_start', $year);
+                });
             });
+        ;
     }
+
+
 
     // Другие методы
     public static function getStatuses()

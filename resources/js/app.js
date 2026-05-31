@@ -7,11 +7,14 @@ import { InertiaProgress } from "@inertiajs/progress";
 import Pagination from './components/other/Pagination.vue'
 import Status from './components/other/StatusBadge.vue'
 
-const appName = import.meta.env.VITE_APP_NAME || "EventHub";
+const appName = import.meta.env.VITE_APP_NAME || "Портал для олимпиад";
+
 InertiaProgress.init();
 
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    title: (title) => {
+        return title ? `${title} - ${appName}` : appName;
+    },
     resolve: (name) =>
         resolvePageComponent(
             `./pages/${name}.vue`,
@@ -27,6 +30,7 @@ createInertiaApp({
             .mount(el);
     },
     progress: {
-        color: "#4B5563",
+        color: "#4F46E5", // Индиго цвет
+        showSpinner: true,
     },
 });

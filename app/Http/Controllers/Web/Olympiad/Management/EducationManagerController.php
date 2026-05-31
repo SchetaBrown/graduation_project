@@ -11,6 +11,7 @@ use App\Http\Requests\Update\Olympiad\Group\UpdateOlympiadGroupHotelRequest;
 use App\Http\Requests\Update\Olympiad\UpdateBulkOlympiadApplicationRequest;
 use App\Http\Requests\Update\Olympiad\UpdateOlympiadApplicationByEducationManagerRequest;
 use App\Http\Resources\Document\OlympiadGroupDocumentResource;
+use App\Http\Resources\Olympiad\OlympiadParticipantApplicationResource;
 use App\Models\Document;
 use App\Models\Olympiad;
 use App\Models\OlympiadApplication;
@@ -54,7 +55,8 @@ class EducationManagerController extends Controller
             'educationManager',
             'participant.educationSchool',
             'participant.educationDirection',
-            'olympiadApplicationDocuments.document',
+            'olympiadApplicationDocuments.sampleDocument',
+            'olympiadApplicationDocuments.updatedDocument'
         ])
             ->where('olympiad_id', $olympiadId)
             ->where('education_manager_id', $managerId)
@@ -62,10 +64,10 @@ class EducationManagerController extends Controller
             ->latest('created_at')
             ->paginate(20);
 
-        $education_manager_documents = OlympiadGroupDocumentResource::collection(OlympiadGroupDocument::with(['document'])->where('olympiad_group_id', $olympiad_group->id)->get());
+        $education_manager_documents = OlympiadGroupDocumentResource::collection(OlympiadGroupDocument::with(['sampleDocument', 'updatedDocument'])->where('olympiad_group_id', $olympiad_group->id)->get());
 
         return Inertia::render('olympiad/management/education-manager/ShowPage', [
-            'applications' => $olympiad_applications,
+            'applications' => OlympiadParticipantApplicationResource::collection($olympiad_applications),
             'olympiad' => $current_olympiad,
             'education_manager_documents' => $education_manager_documents,
             'group' => $olympiad_group
@@ -80,7 +82,6 @@ class EducationManagerController extends Controller
         try {
             $application->update([
                 'contest_status' => $contestStatus,
-                'status' => $contestStatus === Status::OUT_OF_CONTEST ? Status::OUT_OF_CONTEST : Status::PENDING_EDUCATION_MANAGER,
                 'education_manager_reviewed_at' => now(),
             ]);
 
@@ -212,53 +213,71 @@ class EducationManagerController extends Controller
         }
     }
 
-    public function updateDocument(UpdateOlympiadGroupDocumentByEducationManagerRequest $request, string $olympiad, OlympiadGroupDocument $document)
+    public function updateDocument(UpdateOlympiadGroupDocumentByEducationManagerRequest $request, string $olympiad, OlympiadGroup $group)
     {
+        $groupDoc = OlympiadGroupDocument::with([
+            'olympiadGroup.olympiad',
+            'olympiadGroup.educationManager.user',
+            'sampleDocument',
+            'updatedDocument'
+        ])->findOrFail($request->group_id);
+
+        $storage = Storage::disk('public');
         $file = $request->file('file');
 
-        $document->load(['olympiadGroup.olympiad', 'olympiadGroup.educationManager.user', 'document']);
+        $olympiadSlug = $groupDoc->olympiadGroup->olympiad->slug;
+        $managerLogin = $groupDoc->olympiadGroup->educationManager->user->login;
 
-        $olympiadSlug = $document->olympiadGroup->olympiad->slug;
-        $managerLogin = $document->olympiadGroup->educationManager->user->login;
-        $directory = "documents/managers/olympiads/{$olympiadSlug}/{$managerLogin}";
-
-        $safeName = now()->timestamp . '_' . Str::ascii($file->getClientOriginalName());
-        $newPath = $file->storeAs($directory, $safeName, 'public');
+        $docType = $groupDoc->sampleDocument->type ?? 'group_document';
+        $directory = "documents/managers/olympiads/{$olympiadSlug}/{$managerLogin}/signed";
+        $storage->makeDirectory($directory);
 
         DB::beginTransaction();
         try {
-            if ($document->document?->path) {
-                Storage::disk('public')->delete($document->document->path);
+            if ($groupDoc->update_document_id) {
+                $signedDoc = Document::find($groupDoc->update_document_id);
+                if ($signedDoc && $storage->exists($signedDoc->path)) {
+                    $storage->delete($signedDoc->path);
+                }
+            } else {
+                $signedDoc = Document::create([
+                    'user_id' => auth()->id(),
+                    'path' => '',
+                    'type' => $docType,
+                    'status' => 'uploaded',
+                ]);
+
+                $groupDoc->update(['update_document_id' => $signedDoc->id]);
             }
 
-            $document->document->update([
-                'path' => $newPath,
-                'status' => Status::UPLOAD,
+            $safeName = now()->timestamp . '_' . Str::ascii($file->getClientOriginalName());
+            $path = $file->storeAs($directory, $safeName, 'public');
+
+            $signedDoc->update([
+                'path' => $path,
+                'name' => $file->getClientOriginalName(),
+                'status' => 'pending_olympiad_manager',
             ]);
 
-            $previousStatus = $document->status;
-
-            if ($previousStatus === Status::REJECTED) {
-                $document->update([
-                    'status' => Status::PENDING_OLYMPIAD_MANAGER,
-                    'olympiad_manager_approved' => false,
-                    'olympiad_manager_reject_reason' => null,
-                    'olympiad_manager_reviewed_at' => null,
-                ]);
-            } else {
-                $document->update([
-                    'olympiad_manager_approved' => ($previousStatus === Status::APPROVED),
-                    'olympiad_manager_reject_reason' => null,
-                ]);
-            }
+            // 🔹 Обновление статусов группы
+            $previousStatus = $groupDoc->status;
+            $groupDoc->update([
+                'status' => $previousStatus === 'rejected' ? 'pending_olympiad_manager' : $previousStatus,
+                'olympiad_manager_approved' => ($previousStatus === 'approved') ?: null,
+                'olympiad_manager_reject_reason' => null,
+                'olympiad_manager_reviewed_at' => null,
+            ]);
 
             DB::commit();
             return back()->with('success', 'Документ успешно обновлён.');
 
         } catch (Exception $e) {
             DB::rollBack();
-            Storage::disk('public')->delete($newPath ?? null);
-            return back()->with('error', 'Ошибка при обработке документа.');
+
+            if (isset($path) && $storage->exists($path)) {
+                $storage->delete($path);
+            }
+            return back()->with('error', 'Ошибка при обработке документа: ' . $e->getMessage());
         }
     }
 

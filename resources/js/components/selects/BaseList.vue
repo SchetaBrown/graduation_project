@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import BaseInput from '../inputs/BaseInput.vue';
 
 const props = defineProps({
@@ -38,28 +38,50 @@ const props = defineProps({
     required: {
         type: Boolean,
         default: false
+    },
+    disabled: {
+        type: Boolean,
+        default: false
+    },
+    name: {
+        type: String,
+        default: ''
+    },
+    dataCy: {
+        type: String,
+        default: ''
     }
 });
 
 const emit = defineEmits(['update:modelValue']);
+
 const isOpen = ref(false);
 const searchQuery = ref('');
 const selectRef = ref(null);
-
 const displayValue = ref('');
+const localError = ref(props.error);
+
+watch(() => props.error, (newError) => {
+    localError.value = newError;
+});
 
 const updateDisplayValue = () => {
     const selected = props.options.find(opt => opt[props.optionValue] === props.modelValue);
     displayValue.value = selected ? selected[props.optionLabel] : '';
 };
 
-import { watch } from 'vue';
-watch(() => props.modelValue, () => updateDisplayValue());
-watch(() => props.options, () => updateDisplayValue(), { deep: true });
+watch(() => props.modelValue, updateDisplayValue);
+watch(() => props.options, updateDisplayValue, { deep: true });
 
-// Инициализируем при монтировании
 onMounted(() => {
     updateDisplayValue();
+    document.addEventListener('click', handleClickOutside);
+    document.addEventListener('keydown', handleKeydown);
+});
+
+onUnmounted(() => {
+    document.removeEventListener('click', handleClickOutside);
+    document.removeEventListener('keydown', handleKeydown);
 });
 
 const filteredOptions = computed(() => {
@@ -72,22 +94,27 @@ const filteredOptions = computed(() => {
 });
 
 const selectOption = (value) => {
+    if (props.disabled) return;
     emit('update:modelValue', value);
+    // Сбрасываем ошибку при выборе значения
+    if (localError.value) {
+        localError.value = null;
+    }
     isOpen.value = false;
     searchQuery.value = '';
 };
 
 const toggleDropdown = () => {
+    if (props.disabled) return;
     isOpen.value = !isOpen.value;
     if (isOpen.value && props.searchable) {
         setTimeout(() => {
-            const input = selectRef.value?.querySelector('input');
+            const input = selectRef.value?.querySelector('.search-input input');
             input?.focus();
         }, 100);
     }
 };
 
-// Закрытие при клике вне
 const handleClickOutside = (event) => {
     if (selectRef.value && !selectRef.value.contains(event.target)) {
         isOpen.value = false;
@@ -95,55 +122,66 @@ const handleClickOutside = (event) => {
     }
 };
 
-// Обработка клавиш
 const handleKeydown = (event) => {
-    if (event.key === 'Enter' && !isOpen.value) {
+    if (event.key === 'Enter' && !isOpen.value && !props.disabled) {
         toggleDropdown();
     } else if (event.key === 'Escape' && isOpen.value) {
         isOpen.value = false;
         searchQuery.value = '';
     }
 };
-
-onMounted(() => {
-    document.addEventListener('click', handleClickOutside);
-    document.addEventListener('keydown', handleKeydown);
-});
-
-onUnmounted(() => {
-    document.removeEventListener('click', handleClickOutside);
-    document.removeEventListener('keydown', handleKeydown);
-});
 </script>
 
 <template>
-    <div ref="selectRef" class="relative">
-        <!-- Используем BaseInput с displayValue -->
-        <BaseInput v-model="displayValue" :label="label" :placeholder="placeholder" :error="error" :required="required"
-            readonly @click="toggleDropdown" @keydown.enter="toggleDropdown" class="cursor-pointer" />
+    <div ref="selectRef" class="relative w-full" :data-cy="dataCy" :data-cy-name="name">
+        <!-- Лейбл -->
+        <label v-if="label" class="block text-sm font-medium text-gray-700 mb-1.5">
+            {{ label }}
+            <span v-if="required" class="text-red-500 ml-0.5">*</span>
+        </label>
 
-        <!-- Кастомная стрелка поверх иконки -->
-        <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-            <i :class="[
-                'fas fa-chevron-down text-gray-400 text-xs transition',
-                isOpen && 'rotate-180'
-            ]"></i>
+        <!-- Контейнер для кнопки и стрелки -->
+        <div class="relative">
+            <!-- Кнопка выбора -->
+            <button type="button" @click="toggleDropdown" :disabled="disabled" :class="[
+                'w-full border rounded-xl py-2.5 px-4 text-left outline-none transition-all duration-200',
+                localError
+                    ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-2 focus:ring-red-200'
+                    : 'border-gray-200 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 hover:border-gray-300',
+                disabled ? 'bg-gray-100 cursor-not-allowed opacity-50' : 'cursor-pointer'
+            ]">
+                <span :class="[
+                    'block truncate',
+                    displayValue ? 'text-gray-800' : 'text-gray-400'
+                ]">
+                    {{ displayValue || placeholder }}
+                </span>
+            </button>
+
+            <!-- Стрелка -->
+            <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400 transition-transform duration-200"
+                    :class="{ 'rotate-180': isOpen }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+            </div>
         </div>
 
         <!-- Выпадающий список -->
-        <div v-if="isOpen"
-            class="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
-            <!-- Поиск -->
-            <div v-if="searchable" class="p-2 border-b border-gray-100">
+        <div v-if="isOpen && !disabled"
+            class="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden"
+            :data-cy="dataCy ? `${dataCy}-dropdown` : ''">
+
+            <div v-if="searchable" class="p-2 border-b border-gray-100 search-input">
                 <BaseInput v-model="searchQuery" type="text" placeholder="Поиск..." icon="fas fa-search" @click.stop />
             </div>
 
-            <!-- Опции -->
             <div class="max-h-60 overflow-y-auto">
                 <div v-for="option in filteredOptions" :key="option[optionValue]"
                     @click="selectOption(option[optionValue])"
                     class="px-4 py-2 hover:bg-indigo-50 cursor-pointer transition text-sm"
-                    :class="{ 'bg-indigo-50 text-indigo-600': option[optionValue] === modelValue }">
+                    :class="{ 'bg-indigo-50 text-indigo-600': option[optionValue] === modelValue }"
+                    :data-cy-option="option[optionValue]">
                     {{ option[optionLabel] }}
                 </div>
                 <div v-if="filteredOptions.length === 0" class="px-4 py-3 text-center text-gray-500 text-sm">
@@ -151,16 +189,14 @@ onUnmounted(() => {
                 </div>
             </div>
         </div>
+
+        <!-- Ошибка -->
+        <p v-if="localError" class="text-red-500 text-xs mt-1.5">{{ localError }}</p>
     </div>
 </template>
 
 <style scoped>
 .rotate-180 {
     transform: rotate(180deg);
-}
-
-/* Убираем курсор text у инпута, так как он readonly */
-:deep(input) {
-    cursor: pointer;
 }
 </style>

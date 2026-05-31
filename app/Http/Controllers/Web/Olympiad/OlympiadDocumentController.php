@@ -5,74 +5,78 @@ namespace App\Http\Controllers\Web\Olympiad;
 use App\Enums\Status;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Update\Olympiad\UpdateOlympiadDocumentByParticipantRequest;
+use App\Http\Resources\Olympiad\OlympiadParticipantApplicationResource;
 use App\Models\Document;
-use App\Models\Olympiad;
 use App\Models\OlympiadApplication;
 use App\Models\OlympiadApplicationDocument;
 use Exception;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class OlympiadDocumentController extends Controller
 {
-    public function show()
+    public function show(Request $request)
     {
-        $applications = OlympiadApplication::with(['olympiad', 'olympiadApplicationDocuments', 'olympiadApplicationDocuments.document'])->where('participant_id', auth()->user()->participant->id ?? null)->paginate(20);
+        $applications = OlympiadApplication::with(['olympiad', 'olympiadApplicationDocuments', 'olympiadApplicationDocuments.sampleDocument', 'olympiadApplicationDocuments.updatedDocument', 'educationManager.user'])->filter($request->all())->where('participant_id', auth()->user()->participant->id ?? null)->paginate(20);
+
         return Inertia::render('profile/OlympiadApplicationPage', [
-            'applications' => $applications
+            'applications' => OlympiadParticipantApplicationResource::collection($applications),
+            'filters' => $request->all(),
         ]);
     }
 
     public function update(UpdateOlympiadDocumentByParticipantRequest $request, OlympiadApplication $application)
     {
         $storage = Storage::disk('public');
-        $application->loadMissing(['olympiad', 'participant.user']);
-        $current_olympiad = Olympiad::where('id', $application->olympiad_id)->first();
+        $application->load([
+            'olympiad',
+            'participant.user',
+            'olympiadApplicationDocuments.sampleDocument',
+            'olympiadApplicationDocuments.updatedDocument'
+        ]);
 
-        $directory = "documents/participants/olympiads/{$application->olympiad->slug}/{$application->participant->user->login}";
-        if (!$storage->exists($directory)) {
-            $storage->makeDirectory($directory);
-        }
+        $olympiad = $application->olympiad;
+        $userLogin = $application->participant->user->login;
+
+        $type = $request->document_type;
+        $directory = "documents/participants/olympiads/{$olympiad->slug}/{$userLogin}/updated";
+
+        $storage->makeDirectory($directory);
 
         DB::beginTransaction();
         try {
-            $type = $request->document_type;
             $file = $request->file('file');
 
             $appDoc = OlympiadApplicationDocument::where('olympiad_application_id', $application->id)
-                ->whereHas('document', fn($q) => $q->where('type', $type))
-                ->first();
+                ->whereHas('sampleDocument', fn($q) => $q->where('type', $type))
+                ->firstOrFail();
 
-            $document = $appDoc?->document;
+            if ($appDoc->update_document_id) {
+                $signedDoc = Document::find($appDoc->update_document_id);
 
-            if (!$document) {
-                $document = Document::create([
+                if ($signedDoc && $storage->exists($signedDoc->path)) {
+                    $storage->delete($signedDoc->path);
+                }
+            } else {
+                $signedDoc = Document::create([
                     'user_id' => auth()->id(),
                     'path' => '',
-                    'name' => $file->getClientOriginalName(),
                     'type' => $type,
-                    'status' => Status::UPLOAD,
+                    'status' => 'uploaded',
                 ]);
 
-                OlympiadApplicationDocument::create([
-                    'olympiad_application_id' => $application->id,
-                    'document_id' => $document->id,
-                ]);
-            } else {
-                if (!empty($document->path) && $storage->exists($document->path)) {
-                    $storage->delete($document->path);
-                }
+                $appDoc->update(['update_document_id' => $signedDoc->id]);
             }
 
-            $originalName = $file->getClientOriginalName();
-            $safeName = time() . '_' . preg_replace('/[^a-zA-Z0-9_\-.]/u', '_', $originalName);
+            $safeName = now()->timestamp . '_' . preg_replace('/[^a-zA-Z0-9_\-.]/u', '_', $file->getClientOriginalName());
             $path = $file->storeAs($directory, $safeName, 'public');
 
-            $document->update([
+            $signedDoc->update([
                 'path' => $path,
-                'name' => $originalName,
-                'status' => 'uploaded',
+                'name' => $file->getClientOriginalName(),
+                'status' => 'pending_education_manager',
             ]);
 
             $application->update([
@@ -82,23 +86,29 @@ class OlympiadDocumentController extends Controller
                 'olympiad_manager_reject_reason' => null,
             ]);
 
-            $application_documents = OlympiadApplicationDocument::where('olympiad_application_id', $application->id)->get();
-
-            foreach ($application_documents as $application_document) {
-                $application_document->update([
+            OlympiadApplicationDocument::where('olympiad_application_id', $application->id)
+                ->update([
                     'status' => 'pending_education_manager',
-                    'education_manager_reject_reason' => null,
-                    'olympiad_manager_reject_reason' => null,
-                    'olympiad_manager_approved' => false,
                     'education_manager_approved' => false,
+                    'education_manager_reject_reason' => null,
+                    'olympiad_manager_approved' => false,
+                    'olympiad_manager_reject_reason' => null,
                 ]);
-            }
 
             DB::commit();
             return back()->with('success', 'Документ успешно обновлён.');
 
         } catch (Exception $e) {
             DB::rollBack();
+
+            \Log::error('Document update failed', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            if (isset($path) && $storage->exists($path)) {
+                $storage->delete($path);
+            }
             return back()->with('error', 'Ошибка загрузки: ' . $e->getMessage());
         }
     }

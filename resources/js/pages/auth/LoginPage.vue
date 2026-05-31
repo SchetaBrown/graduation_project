@@ -4,7 +4,7 @@ import LoginForm from '../../components/forms/auth/LoginForm.vue';
 </script>
 
 <template>
-    <AppLayout>
+    <AppLayout title="Вход в систему">
         <div class="min-h-[80vh] flex items-center justify-center py-12 px-4">
             <div class="max-w-md w-full">
                 <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8">

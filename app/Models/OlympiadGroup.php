@@ -47,4 +47,9 @@ class OlympiadGroup extends Model
     {
         return $this->hasMany(OlympiadGroupDocument::class);
     }
+
+    public function updatedDocument()
+    {
+        return $this->belongsTo(Document::class, 'update_document_id');
+    }
 }

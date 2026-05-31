@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { router, Link } from '@inertiajs/vue3';
 import AdminLayout from '../../../../layouts/AdminLayout.vue';
 import Pagination from '../../../../components/other/Pagination.vue';
+import OlympiadDirectionModal from '../../../../components/modals/olympiad/OlympiadDirectionModal.vue';
 
 const props = defineProps({
     directions: {
@@ -18,6 +19,14 @@ const props = defineProps({
 const activeTab = ref('directions');
 const search = ref(props.filters.search || '');
 const searchTimeout = ref(null);
+
+const deleteDirection = (direction) => {
+    if (confirm(`Вы уверены, что хотите удалить направление "${direction.name}"?`)) {
+        router.delete(route('admin.olympiad-directions.destroy', direction), {
+            preserveScroll: true
+        });
+    }
+};
 
 const applyFilters = () => {
     const params = {};
@@ -39,14 +48,6 @@ const resetFilters = () => {
     applyFilters();
 };
 
-const deleteDirection = (direction) => {
-    if (confirm(`Вы уверены, что хотите удалить направление "${direction.name}"?`)) {
-        router.delete(route('admin.olympiad-directions.destroy', direction.slug), {
-            preserveScroll: true
-        });
-    }
-};
-
 const formatDate = (date) => {
     if (!date) return '—';
     return new Date(date).toLocaleDateString('ru-RU');
@@ -58,18 +59,13 @@ const formatDate = (date) => {
         <div class="mb-6">
             <div class="flex justify-between items-center">
                 <div>
-                    <h1 class="text-2xl font-bold text-gray-900">Управление направлениями</h1>
+                    <h1 class="text-2xl font-bold text-gray-900">Управление направлениями олимпиад</h1>
                     <p class="text-gray-500 mt-1">Создание и редактирование направлений олимпиад</p>
                 </div>
-                <Link :href="route('admin.olympiad-directions.create')"
-                    class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition text-sm font-medium">
-                    <i class="fas fa-plus mr-2"></i>
-                    Создать направление
-                </Link>
+                <OlympiadDirectionModal />
             </div>
         </div>
 
-        <!-- Переключатели -->
         <div class="flex gap-1 bg-gray-100 rounded-xl p-1 w-fit mb-6">
             <Link :href="route('admin.olympiads.index')"
                 class="px-5 py-2 rounded-lg text-sm font-medium transition-all duration-200" :class="activeTab === 'olympiads'
@@ -87,7 +83,6 @@ const formatDate = (date) => {
             </Link>
         </div>
 
-        <!-- Фильтры -->
         <div class="bg-white rounded-xl border border-gray-100 p-4 mb-6">
             <div class="flex flex-wrap gap-3 items-end">
                 <div class="flex-1 min-w-[250px]">
@@ -103,7 +98,6 @@ const formatDate = (date) => {
             </div>
         </div>
 
-        <!-- Таблица направлений -->
         <div v-if="directions?.data?.length > 0" class="bg-white rounded-xl border border-gray-100 overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full">
@@ -111,7 +105,6 @@ const formatDate = (date) => {
                         <tr>
                             <th class="text-left px-5 py-3 text-xs font-medium text-gray-500">Название</th>
                             <th class="text-left px-5 py-3 text-xs font-medium text-gray-500">Slug</th>
-                            <th class="text-left px-5 py-3 text-xs font-medium text-gray-500">Код</th>
                             <th class="text-left px-5 py-3 text-xs font-medium text-gray-500">Создано</th>
                             <th class="text-right px-5 py-3 text-xs font-medium text-gray-500">Действия</th>
                         </tr>
@@ -123,20 +116,19 @@ const formatDate = (date) => {
                                 <span class="text-sm font-medium text-gray-800">{{ direction.name }}</span>
                             </td>
                             <td class="px-5 py-3">
-                                <span class="text-xs text-gray-400 font-mono">{{ direction.slug }}</span>
-                            </td>
-                            <td class="px-5 py-3">
-                                <span class="text-sm text-gray-600">{{ direction.code || '—' }}</span>
+                                <span class="text-sm text-gray-600">{{ direction.slug || '—' }}</span>
                             </td>
                             <td class="px-5 py-3 text-sm text-gray-500">
                                 {{ formatDate(direction.created_at) }}
                             </td>
                             <td class="px-5 py-3 text-right">
                                 <div class="flex justify-end gap-2">
-                                    <Link :href="route('admin.olympiad-directions.edit', direction.slug)"
-                                        class="p-1.5 text-gray-400 hover:text-indigo-600 transition">
-                                        <i class="fas fa-edit"></i>
-                                    </Link>
+                                    <OlympiadDirectionModal :direction="direction" button-text=""
+                                        button-class="p-1.5 text-gray-400 hover:text-indigo-600 transition">
+                                        <template #trigger>
+                                            <i class="fas fa-edit"></i>
+                                        </template>
+                                    </OlympiadDirectionModal>
                                     <button @click="deleteDirection(direction)"
                                         class="p-1.5 text-gray-400 hover:text-red-600 transition">
                                         <i class="fas fa-trash-alt"></i>
@@ -152,13 +144,9 @@ const formatDate = (date) => {
         <div v-else class="bg-white rounded-xl border border-gray-100 p-12 text-center">
             <i class="fas fa-directions text-4xl text-gray-300 mb-3 block"></i>
             <p class="text-gray-500">Направления не найдены</p>
-            <Link :href="route('admin.olympiad-directions.create')"
-                class="inline-block mt-3 text-indigo-500 hover:text-indigo-600">
-                Создать направление
-            </Link>
+            <OlympiadDirectionModal @saved="handleSaved" />
         </div>
 
-        <!-- Пагинация -->
         <div v-if="directions?.links?.length > 3" class="mt-6">
             <Pagination :links="directions.links" />
         </div>

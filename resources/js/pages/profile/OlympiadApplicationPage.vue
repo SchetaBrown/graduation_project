@@ -1,6 +1,6 @@
 <script setup>
-import { ref } from 'vue';
-import { useForm, Link } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+import { useForm, Link, router } from '@inertiajs/vue3';
 import AppLayout from '../../layouts/AppLayout.vue';
 import ApplicationCard from '../../components/cards/application/ApplicationCard.vue';
 import ApplicationDocuments from '../../components/sections/application/ApplicationDocuments.vue';
@@ -10,12 +10,41 @@ const props = defineProps({
     applications: {
         type: Object,
         default: () => ({ data: [], links: [], total: 0 })
+    },
+    filters: {
+        type: Object,
+        default: () => ({})
     }
 });
 
 const showUploadModal = ref(false);
 const selectedApplication = ref(null);
 const selectedDocumentType = ref(null);
+const searchTimeout = ref(null);
+
+// Фильтры
+const statusFilter = ref(props.filters.status || '');
+const yearFilter = ref(props.filters.year || '');
+
+// Доступные статусы для фильтрации
+const statusOptions = [
+    { value: '', label: 'Все статусы' },
+    { value: 'pending_education_manager', label: 'На проверке у руководителя' },
+    { value: 'pending_olympiad_manager', label: 'На проверке у организатора' },
+    { value: 'approved', label: 'Одобрено' },
+    { value: 'rejected', label: 'Отклонено' },
+    { value: 'out_of_contest', label: 'Вне конкурса' }
+];
+
+// Годы для фильтрации (от 2020 до текущего + следующий)
+const currentYear = new Date().getFullYear();
+const yearOptions = computed(() => {
+    const years = [{ value: '', label: 'Все годы' }];
+    for (let year = currentYear + 1; year >= 2020; year--) {
+        years.push({ value: year.toString(), label: year.toString() });
+    }
+    return years;
+});
 
 const uploadForm = useForm({
     file: null,
@@ -82,13 +111,27 @@ const closeModal = () => {
     selectedDocumentType.value = null;
 };
 
-const getDocumentByType = (application, type) => {
-    return application.olympiad_application_documents?.find(doc => doc.document?.type === type);
+// Применение фильтров
+const applyFilters = () => {
+    const params = {};
+    if (statusFilter.value) params.status = statusFilter.value;
+    if (yearFilter.value) params.year = yearFilter.value;
+
+    router.get(route('participant.olympiad-applications.show'), params, {
+        preserveState: true,
+        preserveScroll: true
+    });
+};
+
+const resetFilters = () => {
+    statusFilter.value = '';
+    yearFilter.value = '';
+    applyFilters();
 };
 </script>
 
 <template>
-    <AppLayout>
+    <AppLayout :title="'Мои заявки'">
         <div class="container mx-auto px-4 py-8 max-w-7xl">
             <div class="mb-8">
                 <h1 class="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
@@ -97,17 +140,45 @@ const getDocumentByType = (application, type) => {
                 <p class="text-gray-500 mt-2">Управление заявками на участие в олимпиадах</p>
             </div>
 
+            <!-- Фильтры -->
+            <div class="bg-white rounded-xl border border-gray-100 p-4 mb-6">
+                <div class="flex flex-wrap gap-3 items-end">
+                    <div class="w-64">
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Статус заявки</label>
+                        <select v-model="statusFilter" @change="applyFilters"
+                            class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition">
+                            <option v-for="opt in statusOptions" :key="opt.value" :value="opt.value">{{ opt.label }}
+                            </option>
+                        </select>
+                    </div>
+                    <div class="w-32">
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Год</label>
+                        <select v-model="yearFilter" @change="applyFilters"
+                            class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition">
+                            <option v-for="opt in yearOptions" :key="opt.value" :value="opt.value">{{ opt.label }}
+                            </option>
+                        </select>
+                    </div>
+                    <button @click="resetFilters"
+                        class="px-4 py-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition">
+                        <i class="fas fa-undo-alt mr-1"></i>
+                        Сбросить
+                    </button>
+                </div>
+            </div>
+
+            <!-- Список заявок -->
             <div v-if="applications?.data?.length > 0" class="space-y-5">
                 <ApplicationCard v-for="application in applications.data" :key="application.id"
                     :application="application">
                     <template #default="{ application }">
                         <ApplicationDocuments :application="application"
-                            :get-document-by-type="(type) => getDocumentByType(application, type)"
                             :open-upload-modal="(type) => openUploadModal(application, type)"
                             :delete-document="(docId, docType) => deleteDocument(application, docId, docType)" />
                     </template>
                 </ApplicationCard>
             </div>
+
             <div v-else class="bg-white rounded-2xl border border-gray-100 py-16 text-center shadow-sm">
                 <div
                     class="w-20 h-20 mx-auto bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl flex items-center justify-center mb-4">
@@ -120,6 +191,11 @@ const getDocumentByType = (application, type) => {
                     Перейти к олимпиадам
                     <i class="fas fa-arrow-right text-sm"></i>
                 </Link>
+            </div>
+
+            <!-- Пагинация -->
+            <div v-if="applications?.links?.length > 3" class="mt-6">
+                <Pagination :links="applications.links" />
             </div>
         </div>
 

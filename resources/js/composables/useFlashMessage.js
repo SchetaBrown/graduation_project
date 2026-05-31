@@ -1,59 +1,57 @@
-import { ref, watch } from 'vue';
-import { usePage } from '@inertiajs/vue3';
+import { ref, watch, onUnmounted } from 'vue';
+import { router, usePage } from '@inertiajs/vue3';
 
-const message = ref(null);
-const type = ref('info');
-const timeout = ref(null);
-
-export const useFlashMessage = () => {
+export function useFlashMessage() {
     const page = usePage();
+    const message = ref(null);
+    const type = ref('info');
+    let timeoutId = null;
 
-    const showFlash = (msg, msgType = 'info', duration = 5000) => {
-        if (timeout.value) {
-            clearTimeout(timeout.value);
-        }
-
-        message.value = msg;
-        type.value = msgType;
-
-        timeout.value = setTimeout(() => {
-            message.value = null;
-            type.value = 'info';
-        }, duration);
-    };
-
-    const hideFlash = () => {
-        if (timeout.value) {
-            clearTimeout(timeout.value);
+    const clearFlash = () => {
+        if (timeoutId) {
+            clearTimeout(timeoutId);
+            timeoutId = null;
         }
         message.value = null;
         type.value = 'info';
     };
 
-    watch(
-        () => page.props.flash,
-        (flash) => {
-            if (!flash) return;
+    const hideFlash = () => {
+        clearFlash();
+        // POST-запрос убран — роута flash.clear нет
+    };
 
-            const types = ['success', 'error', 'warning', 'info'];
+    // Следим за flash в пропсах
+    watch(() => page.props.flash, (flash) => {
+        if (!flash) return;
 
-            for (const msgType of types) {
-                const msg = flash[msgType];
-                if (msg && typeof msg === 'string') {
-                    setTimeout(() => {
-                        showFlash(msg, msgType);
-                    }, 0);
-                    break;
-                }
-            }
-        },
-        { immediate: true, deep: true }
-    );
+        const msg = flash.message || flash.success || flash.error || flash.warning || flash.info;
+        const msgType = flash.type ||
+            (flash.success ? 'success' :
+                flash.error ? 'error' :
+                    flash.warning ? 'warning' : 'info');
+
+        if (msg) {
+            message.value = msg;
+            type.value = msgType;
+
+            if (timeoutId) clearTimeout(timeoutId);
+            timeoutId = setTimeout(() => hideFlash(), 5000);
+        }
+    }, { immediate: true, deep: true });
+
+    router.on('start', () => {
+        clearFlash();
+    });
+
+    onUnmounted(() => {
+        if (timeoutId) clearTimeout(timeoutId);
+    });
 
     return {
         message,
         type,
-        showFlash,
-        hideFlash
+        hideFlash,
+        clearFlash
     };
-};
+}

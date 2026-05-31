@@ -71,9 +71,7 @@ class OlympiadApplicationController extends Controller
 
             DB::beginTransaction();
 
-
             $group = OlympiadGroup::where('olympiad_id', $current_olympiad->id)->where('education_manager_id', $request->education_manager_id)->first();
-
 
             $olympiad_application = OlympiadApplication::create([
                 'olympiad_group_id' => $group->id,
@@ -89,6 +87,7 @@ class OlympiadApplicationController extends Controller
                 'status' => Status::PENDING_EDUCATION_MANAGER,
             ]);
 
+
             $pdf_service->generateParticipantApplication($olympiad_application);
             $pdf_service->generateConsentParticipant($participant, $olympiad_application);
 
@@ -97,7 +96,6 @@ class OlympiadApplicationController extends Controller
             return redirect()->route('olympiads.show', ['olympiad' => $current_olympiad->slug])
                 ->with('success', 'Ваша заявка направлена на рассмотрение руководителю');
         } catch (Exception $e) {
-            dd($e->getMessage());
             DB::rollBack();
 
             return back()->with('error', $e->getMessage());

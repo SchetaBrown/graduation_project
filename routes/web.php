@@ -1,12 +1,12 @@
 <?php
 
-use App\Http\Controllers\Web\Admin\AdminDashboardController;
 use App\Http\Controllers\Web\Admin\Education\AdminEducationDirectionController;
 use App\Http\Controllers\Web\Admin\Education\AdminEducationSchoolController;
 use App\Http\Controllers\Web\Admin\Olympiad\AdminOlympiadController;
 use App\Http\Controllers\Web\Admin\Olympiad\AdminOlympiadDirectionController;
 use App\Http\Controllers\Web\Admin\User\AdminUserController;
 use App\Http\Controllers\Web\Auth\LoginController;
+use App\Http\Controllers\Web\Auth\RegisterController;
 use App\Http\Controllers\Web\Olympiad\Management\EducationManagerController;
 use App\Http\Controllers\Web\Olympiad\Management\OlympiadManagerController;
 use App\Http\Controllers\Web\Olympiad\OlympiadApplicationController;
@@ -29,7 +29,14 @@ Route::get('/', function () {
 Route::controller(LoginController::class)->prefix('/login')->name('login.')->group(function () {
     Route::get('/', 'create')->name('create'); // Страница для входа в систему
     Route::post('/store', 'store')->name('store'); // Маршрут для входа в систему
-    Route::delete('/destroy', 'destroy')->name('destroy')->middleware(['is_auth', 'verified']); // Выход из учетной записи пользователя
+    Route::delete('/destroy', 'destroy')->name('destroy')->middleware(['is_auth']); // Выход из учетной записи пользователя
+});
+
+// Регистрация в системе
+Route::controller(RegisterController::class)->prefix('/register')->name('register.')->group(function () {
+    Route::get('/', 'create')->name('create'); // Страница для регистрации нового пользователя
+    Route::post('/store-manager', 'storeManager')->name('store-manager'); // Регистрация руководителя
+    Route::post('/store-participant', 'storeParticipant')->name('store-participant'); // Регитсрация участника
 });
 
 // Олимпиады
@@ -81,6 +88,9 @@ Route::middleware(['is_auth', 'verified'])->group(function () {
 
     // Управление олимпиадой ответсвенным, сопровождающим, контентмейкером и т.д.
     Route::prefix('olympiads/{olympiad}/management')->name('olympiad.')->group(function () {
+        // Просмотр общей информации об олимпиаде для сопровождающего, ответсвенного и администратора
+        Route::get('/olympiad-manager/participant-applications/general-info', [OlympiadManagerController::class, 'showGeneralInfo'])->name('show-general-info');
+
         // Управление заявками для руководителя от учебного заведения
         Route::middleware(['is_education_manager'])->controller(EducationManagerController::class)->prefix('/education-manager/participant-applications')->name('applications.education-manager.')->group(function () {
             Route::get('/', 'show')->name('show'); // Просмотр всех заявок пользователей по конкретной олимпиале
@@ -126,7 +136,9 @@ Route::middleware(['is_auth', 'verified'])->group(function () {
     // Административная панель
     Route::middleware(['is_admin'])->prefix('/admin')->name('admin.')->group(function () {
         // Главная
-        Route::get('/', AdminDashboardController::class)->name('index');
+        Route::get('/', function () {
+            return redirect()->route('admin.users.index');
+        })->name('index');
 
         // Управление пользователями
         Route::controller(AdminUserController::class)->prefix('/users')->name('users.')->group(function () {
@@ -151,9 +163,7 @@ Route::middleware(['is_auth', 'verified'])->group(function () {
         // Управление направлениями олимпиад
         Route::controller(AdminOlympiadDirectionController::class)->prefix('/olympiad-directions')->name('olympiad-directions.')->group(function () {
             Route::get('/', 'index')->name('index'); // Просмотр всех пользователей
-            Route::get('/create', 'create')->name('create'); // Создание нового пользователя
             Route::post('/store', 'store')->name('store'); // Маршрут для создания нового пользователя
-            Route::get('/{direction}/edit', 'edit')->name('edit'); // Страница для редактирования данных пользователя
             Route::patch('/{direction}/update', 'update')->name('update'); // Обновление данных пользователя
             Route::delete('/{direction}/destroy', 'destroy')->name('destroy'); // Удаление нового пользователя
         });
@@ -171,9 +181,7 @@ Route::middleware(['is_auth', 'verified'])->group(function () {
         // Управление учебными направлениями
         Route::controller(AdminEducationDirectionController::class)->prefix('/education-directions')->name('education-directions.')->group(function () {
             Route::get('/', 'index')->name('index'); // Просмотр всех пользователей
-            Route::get('/create', 'create')->name('create'); // Создание нового пользователя
             Route::post('/store', 'store')->name('store'); // Маршрут для создания нового пользователя
-            Route::get('/{direction}/edit', 'edit')->name('edit'); // Страница для редактирования данных пользователя
             Route::patch('/{direction}/update', 'update')->name('update'); // Обновление данных пользователя
             Route::delete('/{direction}/destroy', 'destroy')->name('destroy'); // Удаление нового пользователя
         });

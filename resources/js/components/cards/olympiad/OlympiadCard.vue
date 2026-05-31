@@ -45,23 +45,22 @@ const getStatusClass = (status) => {
     return classMap[status] || 'bg-gray-500 text-white';
 };
 
-// Динамическая ссылка в зависимости от роли
 const getCardLink = () => {
-    // Если пользователь не авторизован - обычный показ
     if (!isAuthenticated.value) {
         return route('olympiads.show', { olympiad: props.olympiad.slug });
     }
 
-    // В зависимости от роли
     switch (userRole.value) {
         case 'Участник':
             return route('olympiads.show', { olympiad: props.olympiad.slug });
         case 'Руководитель УЗ':
             return route('olympiad.applications.education-manager.show', { olympiad: props.olympiad.slug });
+        case 'Сопровождающий':
+            return route('olympiad.show-general-info', { olympiad: props.olympiad.slug });
         case 'Ответственный за олимпиаду':
-            return route('olympiad.olympiad-manager.applications.show', { olympiad: props.olympiad.slug });
+            return route('olympiad.show-general-info', { olympiad: props.olympiad.slug });
         case 'Администратор':
-            return route('olympiad.olympiad-manager.applications.show', { olympiad: props.olympiad.slug });
+            return route('olympiad.show-general-info', { olympiad: props.olympiad.slug });
         default:
             return '#';
     }

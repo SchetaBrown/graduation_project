@@ -171,7 +171,6 @@ const deleteOlympiad = (olympiad) => {
                             <th class="text-left px-5 py-3 text-xs font-medium text-gray-500">Название</th>
                             <th class="text-left px-5 py-3 text-xs font-medium text-gray-500">Направление</th>
                             <th class="text-left px-5 py-3 text-xs font-medium text-gray-500">Даты регистрации</th>
-                            <th class="text-left px-5 py-3 text-xs font-medium text-gray-500">Лимит</th>
                             <th class="text-left px-5 py-3 text-xs font-medium text-gray-500">Статус</th>
                             <th class="text-right px-5 py-3 text-xs font-medium text-gray-500">Действия</th>
                         </tr>
@@ -189,7 +188,6 @@ const deleteOlympiad = (olympiad) => {
                                         formatDate(olympiad.reg_end) }}</div>
                                 </div>
                             </td>
-                            <td class="px-5 py-3 text-sm text-gray-600">{{ olympiad.in_contest_limit || '—' }}</td>
                             <td class="px-5 py-3">
                                 <Status :status="olympiad.status" />
                             </td>

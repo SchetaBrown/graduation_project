@@ -11,7 +11,7 @@ const user = computed(() => page.props.is_auth?.user_info.data);
 <template>
     <footer class="hidden md:block bg-white border-t border-gray-200 py-6 mt-auto">
         <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <p class="text-gray-500 text-sm">© 2026 EventHub. Все права защищены.</p>
+            <p class="text-gray-500 text-sm">©2026 Платформа для олимпиад. Все права защищены.</p>
         </div>
     </footer>
 
@@ -22,7 +22,8 @@ const user = computed(() => page.props.is_auth?.user_info.data);
             <span class="text-xs mt-1">Главная</span>
             </Link>
 
-            <Link v-if="user?.role?.slug === 'participant'"  href="#" class="flex flex-col items-center text-gray-600 hover:text-indigo-600 transition">
+            <Link v-if="user?.role?.slug === 'participant'" href="#"
+                class="flex flex-col items-center text-gray-600 hover:text-indigo-600 transition">
             <i class="fas fa-trophy text-xl"></i>
             <span class="text-xs mt-1">Мои заявки</span>
             </Link>
